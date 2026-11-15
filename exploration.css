@@ -474,6 +474,55 @@
   font-size: 12px;
 }
 
+.ex-deduction {
+  display: grid;
+  width: 100%;
+  gap: 7px;
+  margin-top: 10px;
+  padding-top: 12px;
+  border-top: 1px solid #b3a38e;
+}
+.ex-deduction strong { color: #33291c; font-size: 14px; }
+.ex-deduction button { width: 100%; text-align: left; }
+.ex-shell[data-night-six="true"] .ex-stage { aspect-ratio: 16 / 9; }
+.ex-camera-frame {
+  position: absolute;
+  inset: 14% 26% 41% 35%;
+  background:
+    repeating-linear-gradient(transparent 0 2px, #09232270 2px 3px),
+    url("assets/scenes/third-visitor-wide.jpg") center 47% / cover;
+  border: 2px solid #223b31;
+  border-radius: 6px;
+  box-shadow: inset 0 0 15px #091b17;
+  color: #e0f6e5;
+  filter: saturate(.55);
+  pointer-events: none;
+}
+.ex-camera-frame span {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  padding: 2px;
+  background: #13271b;
+  font: 600 clamp(8px, 1.2vw, 14px)/1.2 monospace;
+}
+body:not(.reduce-motion) .ex-camera-frame { animation: ex-fade-in 360ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  body:not(.reduce-motion) .ex-camera-frame { animation: none; }
+}
+.ex-hint-button {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: #404c43;
+  text-decoration: underline;
+}
+@media (max-width: 600px) {
+  .ex-shell[data-night-six="true"] .ex-stage { aspect-ratio: 16 / 10; }
+}
+
 .ex-choices button {
   min-height: 44px;
   border: 1px solid #a79374;

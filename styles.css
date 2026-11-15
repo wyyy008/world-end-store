@@ -6535,6 +6535,31 @@ body.finale-active .app-shell {
 .future-receipt strong { border-top: 1px dashed #a29b8e; padding-top: 7px; }
 .future-receipt em { border-top: 1px dashed #a29b8e; padding-top: 12px; color: #8b433c; font-style: normal; font-weight: 700; line-height: 1.6; }
 .future-receipt > span:last-child { color: #6e6455; font-size: 11px; text-align: right; }
+.v6-register-record, .v6-umbrella {
+  margin-top: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #9b89705c;
+}
+.v6-register-record button, .v6-umbrella button {
+  min-height: 44px;
+  margin: 4px 6px 0 0;
+  padding: 6px 12px;
+  border: 1px solid #baae94;
+  border-radius: 3px;
+  background: #e9dfcb;
+  color: #33291e;
+  cursor: pointer;
+}
+.scene-night-two-trace { left: 9%; bottom: 16%; }
+#chapter-replay-active { margin-bottom: 12px; }
+.v6-first-night:not(.reduce-motion) .receipt-interaction .future-receipt { animation: v6-receipt-feed 540ms ease-out both; }
+@keyframes v6-receipt-feed {
+  from { opacity: 0; clip-path: inset(0 0 85%); transform: translateY(-10px); }
+  to { opacity: 1; clip-path: inset(0); transform: rotate(-1deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v6-first-night:not(.reduce-motion) .receipt-interaction .future-receipt { animation: none; }
+}
 
 .clue-hotspot { background: #202c30; }
 .clue-result { min-height: 66px; margin: 13px 0 !important; border-left: 2px solid var(--accent); background: #242019; padding: 11px 14px; color: var(--text) !important; }
