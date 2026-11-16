@@ -1121,6 +1121,7 @@ function renderExploration() {
     nightSix: v6FirstNight() ? {
       phase: firstNightPhase(), clues: state.firstNightExperience.clues,
       pair: state.firstNightExperience.combinedClues, definitions: FIRST_NIGHT_CLUES, pairs: CLUE_PAIRS,
+      time: state.time,
       onTidy() {
         if (firstNightPhase() !== "shelf") return;
         if (!state.flags.featuredLunchbox) {
@@ -1153,7 +1154,11 @@ function renderExploration() {
 function firstNightGuidance() {
   const experience = state.firstNightExperience;
   switch (firstNightPhase()) {
-    case "sale": return {
+    case "sale":
+      if (v6FirstNight() && !experience.registerOpen) return {
+        action: "first-night", title: "柜台前有位客人", detail: "点亮着的收银机，替他结账。", button: "打开收银机"
+      };
+      return {
       action: "first-night", title: "先完成柜台上的第一笔交易",
       detail: experience.scanned.length < 3
         ? `点选商品逐一扫码 · 已扫 ${experience.scanned.length}/3。普通查看不耗营业时间。`
@@ -1205,8 +1210,11 @@ function focusFirstNightScene() {
     openFirstRegister();
     return;
   }
-  elements.customerScene.scrollIntoView({ behavior: settings.reducedMotion ? "instant" : "smooth", block: "center" });
-  elements.customerScene.querySelector("button")?.focus({ preventScroll: true });
+  const target = elements.customerScene.querySelector('[data-first-scan]:enabled, [data-first-change], #inspect-first-receipt, h3[tabindex="-1"]')
+    || elements.customerScene.querySelector("button:enabled");
+  if (!target) return;
+  target.scrollIntoView({ block: "nearest" });
+  target.focus({ preventScroll: true });
 }
 
 function openFirstRegister() {
@@ -1224,6 +1232,7 @@ function scanFirstSaleItem(id) {
   experience.scanned.push(id);
   playSfx("scan");
   commit();
+  if (v6FirstNight()) focusFirstNightScene();
   if (v6FirstNight() && experience.scanned.length === 1) playSfx("register-glitch");
   showToast(`${FIRST_SALE_ITEMS.find((item) => item.id === id).name}已扫码 · ¥${FIRST_SALE_ITEMS.find((item) => item.id === id).price}`);
 }
@@ -1235,6 +1244,10 @@ function finishFirstSale(change) {
     experience.changeErrors = Math.min(100, experience.changeErrors + 1);
     playSfx("blocked");
     commit();
+    if (v6FirstNight()) {
+      elements.customerScene.querySelector(`[data-first-change="${change}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     showToast(experience.changeErrors >= 2 ? "应收 ¥20，收到 ¥50；请找回 ¥30。" : "找零金额不对。顾客把零钱轻轻推回柜台。请再试一次。");
     return;
   }
@@ -1252,7 +1265,11 @@ function finishFirstSale(change) {
   unlockAchievement("first-trade");
   playSfx("coin");
   commit();
-  if (v6FirstNight()) playSfx("printer");
+  if (v6FirstNight()) {
+    playSfx("printer");
+    focusFirstNightScene();
+    return;
+  }
   showToast(state.exploration && !v6FirstNight()
     ? "找零正确。第一笔交易的小票印着今晚的日期，先收好它。"
     : "找零正确。钱箱合上，小票却继续往外吐。");
@@ -1270,6 +1287,10 @@ function inspectFirstReceipt() {
   }
   playSfx("page");
   commit();
+  if (v6FirstNight()) {
+    elements.customerActions.querySelector("button:enabled")?.focus();
+    return;
+  }
   showToast(state.exploration && !v6FirstNight()
     ? "小票收好了。去临窗货架，把周转箱里的三件货归位。"
     : "小票已收进记忆册。阿澄来到门边，鞋尖替进门的人让开了路。");
@@ -1319,7 +1340,6 @@ function combineFirstNightClues(ids) {
   addMemory(CLUE_PAIRS[key]);
   playSfx("page");
   commit();
-  showToast(CLUE_PAIRS[key]);
 }
 
 function inspectFirstNightClue(id) {
@@ -1333,7 +1353,7 @@ function inspectFirstNightClue(id) {
     playSfx("page");
     commit();
   }
-  showToast(clue.result);
+  if (!v6FirstNight()) showToast(clue.result);
   const result = document.querySelector("#first-night-clue-result");
   if (result) result.textContent = clue.result;
 }
@@ -1390,9 +1410,9 @@ function approachThirdVisitor() {
   const earlyDoor = firstNightPhase() === "investigate" && state.firstNightExperience.directDoor && state.firstNightExperience.clues.length >= 2;
   if (firstNightPhase() !== "anomaly-result" && !earlyDoor && !v6Ready) return;
   state.firstNightExperience.phase = "visitor";
-  playSfx("door");
   commit();
-  showToast("你抬头时，店里的时钟已经跳到 00:17。第三次门铃响了。");
+  playSfx(v6Ready ? "third-bell" : "door");
+  if (!v6Ready) showToast("你抬头时，店里的时钟已经跳到 00:17。第三次门铃响了。");
 }
 
 function decideThirdVisitor(choice) {
@@ -1409,8 +1429,9 @@ function decideThirdVisitor(choice) {
   state.flags.thirdVisitorSeen = true;
   state.flags[`thirdVisitor_${choice}`] = true;
   addMemory(outcomes[choice]);
-  playSfx("door");
+  playSfx(v6FirstNight() ? ({open: "door", wait: "umbrella-touch", verify: "page"})[choice] : "door");
   commit();
+  if (v6FirstNight()) focusFirstNightScene();
 }
 
 function continueAfterThirdVisitor() {
@@ -1427,7 +1448,7 @@ function renderFirstNightScene() {
   const scanned = experience.scanned;
   elements.customerActions.replaceChildren();
   if (v6FirstNight() && phase === "sale" && !experience.registerOpen) {
-    elements.customerScene.innerHTML = '<p>“麻烦结一下账，外面的雨好像越来越大了。”</p><button type="button" class="primary-button" data-v6-register>打开收银机</button>';
+    elements.customerScene.innerHTML = '<div class="v6-counter-arrival"><p>客人把晚报折成四折，夹在腋下。他擦了擦手，才把五十元递过来。</p><p>“袋子装报纸就行。咖啡我到站台喝。”</p><button type="button" class="primary-button" data-v6-register>打开收银机</button></div>';
     elements.customerScene.querySelector("[data-v6-register]").addEventListener("click", openFirstRegister);
     return;
   }
@@ -1441,9 +1462,10 @@ function renderFirstNightScene() {
             <span class="register-item-mark" aria-hidden="true">${item.mark}</span>
             <strong>${item.name}</strong><small>¥${item.price} · ${scanned.includes(item.id) ? "已扫码" : "点击扫码"}</small>
           </button>`).join("")}</div>
-        <div class="pos-display" aria-live="polite"><span>POS / 已扫 ${scanned.length} 件</span><strong>¥${FIRST_SALE_ITEMS.filter((item) => scanned.includes(item.id)).reduce((sum, item) => sum + item.price, 0)}</strong></div>
+        <div class="pos-display" aria-live="polite"><span>应收 · 已扫 ${scanned.length} / 3 件</span><strong>¥${FIRST_SALE_ITEMS.filter((item) => scanned.includes(item.id)).reduce((sum, item) => sum + item.price, 0)}</strong></div>
         ${v6FirstNight() && scanned.length > 0 ? `<div class="v6-register-record">${experience.registerAnomalySeen ? '<p>末班车票 · ¥0。查无商品记录，票没算进应收金额。</p>' : '<button type="button" id="v6-register-record">查看 ¥0 末班车票</button>'}</div>` : ""}
         ${scanned.length === 3 ? `<div class="change-choice"><p>顾客付了 ¥50，应找回多少？</p><div class="change-buttons">${[20, 30, 40].map((amount) => `<button type="button" data-first-change="${amount}">¥${amount}</button>`).join("")}</div>${experience.changeErrors >= 2 ? "<small>提示：50 − 20 = 30</small>" : ""}</div>` : ""}
+        ${v6FirstNight() && experience.changeErrors > 0 ? '<p class="v6-till-feedback" role="status">客人把零钱推了回来：“你再数一遍？”</p>' : ""}
       </div>`;
     elements.customerScene.querySelectorAll("[data-first-scan]").forEach((button) => button.addEventListener("click", () => scanFirstSaleItem(button.dataset.firstScan)));
     elements.customerScene.querySelectorAll("[data-first-change]").forEach((button) => button.addEventListener("click", () => finishFirstSale(Number(button.dataset.firstChange))));
@@ -1453,6 +1475,7 @@ function renderFirstNightScene() {
       addMemory("收银机出现一件 ¥0 末班车票，店内商品表中找不到它。");
       playSfx("register-glitch");
       commit();
+      focusFirstNightScene();
     });
   } else if (phase === "receipt") {
     const ordinary = state.exploration && !v6FirstNight();
@@ -1460,7 +1483,7 @@ function renderFirstNightScene() {
       <h3>${ordinary ? "第一笔交易的凭据" : "多出来的那一行"}</h3>
       <button type="button" class="future-receipt" id="inspect-first-receipt" aria-label="检查第一笔交易的小票">
         <span>雾港便利店 · 收据</span><small>透明雨伞　¥10<br>罐装咖啡　　¥6<br>防雨纸袋　　¥4</small><strong>合计　¥20</strong><em>${ordinary ? "11 月 08 日 · 23:40<br>当班 07" : "明日 00:17<br>第三次门铃响时，先看清门外的人。"}</em><span>点击收起这张小票 ↗</span>
-      </button><p>${ordinary ? "日期与值班簿一致。收好小票，去货架把剩下的货归位。" : "小票上的日期是明天。点它，留下一份证据。"}</p></div>`;
+      </button><p>${ordinary ? "日期与值班簿一致。收好小票，去货架把剩下的货归位。" : v6FirstNight() ? "钱箱已经合了。纸还在往外走。" : "小票上的日期是明天。点它，留下一份证据。"}</p></div>`;
     elements.customerScene.querySelector("#inspect-first-receipt").addEventListener("click", inspectFirstReceipt);
   } else if (phase === "investigate") {
     elements.customerScene.innerHTML = `<div class="night-one-interaction investigation-interaction">
@@ -1503,11 +1526,12 @@ function renderFirstNightScene() {
   } else if (phase === "visitor") {
     const cameraSeen = experience.clues.includes("camera");
     elements.customerScene.innerHTML = `<div class="night-one-interaction visitor-interaction">
-      <h3>玻璃外站着一个人</h3>
-      <p>${state.exploration && !v6FirstNight() ? "玻璃门外的人低着头，拇指来回擦着胸前的工牌。那道半月形白痕和录像里的一样。她把脸抬起来，看着你站的地方。“今天轮到你了？”" : "店里的时钟突然跳到小票上的时间。门没有开，门铃却响了。玻璃上映出一个像你的轮廓；阿澄的伞还靠在门边。"}</p>
+      <h3 tabindex="-1">玻璃外站着一个人</h3>
+      ${v6FirstNight() ? '<p class="v6-scene-time">店门 · 00:17</p>' : ""}
+      <p>${v6FirstNight() ? "冷柜停了一下。玻璃上映着一个人，站在你身后。回头时，只有货架。再看玻璃，那人已经把手放在门外的把手上。" : state.exploration ? "玻璃门外的人低着头，拇指来回擦着胸前的工牌。那道半月形白痕和录像里的一样。她把脸抬起来，看着你站的地方。“今天轮到你了？”" : "店里的时钟突然跳到小票上的时间。门没有开，门铃却响了。玻璃上映出一个像你的轮廓；阿澄的伞还靠在门边。"}</p>
       <div class="visitor-choices">
-        <button type="button" data-visitor-choice="open"><strong>开门问她要去哪儿</strong><span>让门外的人自己说出目的</span></button>
-        <button type="button" data-visitor-choice="wait"><strong>先守住门边的伞</strong><span>等影子给出下一个动作</span></button>
+        <button type="button" data-visitor-choice="open"><strong>开门问她要去哪儿</strong><span>手已经搭上了门把。</span></button>
+        <button type="button" data-visitor-choice="wait"><strong>先守住门边的伞</strong><span>看看她会不会碰阿澄留下的伞。</span></button>
         ${cameraSeen ? `<button type="button" data-visitor-choice="verify"><strong>对照监控，再叫住她</strong><span>用刚查到的时间差确认眼前所见</span></button>` : ""}
       </div></div>`;
     elements.customerScene.querySelectorAll("[data-visitor-choice]").forEach((button) => button.addEventListener("click", () => decideThirdVisitor(button.dataset.visitorChoice)));
@@ -1519,7 +1543,7 @@ function renderFirstNightScene() {
     };
     const [title, description, trace] = outcomes[experience.decision];
     elements.customerScene.innerHTML = `<div class="night-one-interaction visitor-result-interaction">
-      <h3>${title}</h3>
+      <h3 tabindex="-1">${title}</h3>
       <p>${description}</p><blockquote>${trace}</blockquote>
       <button type="button" class="primary-button" id="continue-after-third-visitor">继续营业 · 接待赶路的人</button>
     </div>`;
@@ -2651,8 +2675,8 @@ function openTradeDialog(guest) {
   const normalPrice = guest.prices.normal;
   const nightOneUmbrella = v6FirstNight() && guest.id === "acheng-1";
   const umbrellaReply = {
-    ask: "她转了一下伞柄：“从站牌看得见这儿。我妈经过的时候，总先认伞，再认人。”",
-    leave: "她把伞撑开一指宽，又合上。“就靠这儿？那我在站牌那边也看得见。”"
+    ask: "她捏着伞带，没马上接话。“我妈眼睛不好。以前在站牌那儿接我，她只认这把透亮的伞。……靠那边一点，灯照得见。”",
+    leave: "你伸手扶了扶。她本来攥得很紧，这才松开两根手指。“谢谢。别替我挪到里面就行。从站牌那儿要看得见。”"
   };
   const priceNote = (amount) => {
     const difference = amount - normalPrice;

@@ -146,6 +146,14 @@
         tone(523, "sine", 0.6, 0.05, 523);
         tone(659, "sine", 0.72, 0.04, 880, 0.12);
         break;
+      case "third-bell":
+        tone(523, "sine", 0.78, 0.052, 511, 0.28);
+        tone(659, "sine", 0.48, 0.026, 641, 0.45);
+        break;
+      case "umbrella-touch":
+        noiseBurst(0.055, 0.022, 850);
+        tone(290, "triangle", 0.11, 0.018, 180);
+        break;
       case "success":
         [523, 659, 784, 1047].forEach((frequency, index) => {
           tone(frequency, "sine", 0.5, 0.045, frequency, index * 0.08);

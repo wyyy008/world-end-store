@@ -485,6 +485,51 @@
 .ex-deduction strong { color: #33291c; font-size: 14px; }
 .ex-deduction button { width: 100%; text-align: left; }
 .ex-shell[data-night-six="true"] .ex-stage { aspect-ratio: 16 / 9; }
+.ex-clue-entries {
+  display: grid;
+  width: 100%;
+  gap: 7px;
+}
+.ex-choices .ex-clue-entry {
+  display: grid;
+  min-height: 44px;
+  gap: 4px;
+  padding: 9px 12px;
+  border: 1px solid #a79374;
+  background: #f8efde;
+  color: #392f26;
+  text-align: start;
+}
+.ex-clue-entry strong { font-size: 14px; }
+.ex-clue-entry span { font-size: 13px; line-height: 1.55; }
+.ex-choices .ex-clue-entry.is-linked,
+.ex-choices .ex-clue-entry[aria-pressed="true"] {
+  border-color: #4b594d;
+  border-inline-start-width: 4px;
+  background: #e0e3d3;
+  color: #29362d;
+}
+.ex-detail .ex-link-result {
+  width: 100%;
+  border-inline-start: 3px solid #4b594d;
+  padding: 8px 12px;
+  background: #dadfcd;
+  color: #29362d;
+}
+.ex-clock-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-block: 1px solid #b5aa94;
+  font-size: 13px;
+}
+.ex-clock-pair b { font-variant-numeric: tabular-nums; color: #314239; }
+.ex-shell[data-night-six="true"] .ex-stage [data-scene-action="continue"] .ex-pin {
+  background: #e8c282;
+  border-color: #fff0d1;
+}
 .ex-camera-frame {
   position: absolute;
   inset: 14% 26% 41% 35%;

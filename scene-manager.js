@@ -32,7 +32,7 @@
     return {
       scene: "overview", panel: "", placed: [], held: "", bottle: "", frame: "",
       ticket: false, guestDone: false, shelfChanged: false, soda: false, receipt: false,
-      mounted: [], solved: false, parcelRead: false, boardRead: false
+      mounted: [], sortedGoods: [], solved: false, parcelRead: false, boardRead: false
     };
   }
 
@@ -46,6 +46,8 @@
     const known = (list, table) => Array.isArray(list) ? [...new Set(list.filter(key => validKey(table, key)))] : [];
     result.placed = known(raw.placed, goods);
     result.mounted = known(raw.mounted, papers);
+    result.sortedGoods = Array.isArray(raw.sortedGoods)
+      ? [...new Set(raw.sortedGoods.filter(key => key === "umbrella" || key === "lunchbox"))] : [];
     if (validKey(goods, raw.held) && !result.placed.includes(raw.held)) result.held = raw.held;
     if (validKey(bottles, raw.bottle)) result.bottle = raw.bottle;
     if (validKey(times, raw.frame)) result.frame = raw.frame;
@@ -70,7 +72,6 @@
   let previousGuest = false;
   let message = "";
   let selectedClues = [];
-  let sortedGoods = new Set();
   const reduced = () => document.body.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const artwork = [];
   function preload() {
@@ -101,7 +102,6 @@
     ctx = null;
     message = "";
     selectedClues = [];
-    sortedGoods = new Set();
   }
 
   function phase(m) {
@@ -129,6 +129,33 @@
     if (m.scene === "till" && (room === "cctv" || room === "parcel")) return "go-" + room;
     if ((m.scene === "cctv" && room === "parcel") || (m.scene === "parcel" && room === "cctv")) return "go-" + room;
     return "back";
+  }
+  function towardNightOne(m, room, action, label) {
+    if (m.scene === room) return {action, label};
+    const move = toward(m, room);
+    const target = move === "back" ? rooms[m.scene].parent : move.slice(3);
+    return {action: move, label: move === "back" ? "回" + rooms[target].title : "去" + rooms[target].title};
+  }
+
+  function nightOneGuide(m, night) {
+    if (ctx.revisit) return {action: "continue", label: "回到值班", title: "值班记录", text: "刚才记下的东西还在本子上。"};
+    if (night.pair) return {
+      ...towardNightOne(m, "door", "continue", "看看门外"),
+      title: "门边有响动", text: "铃响了一下，店门还关着。"
+    };
+    if (night.phase === "shelf") return {
+      ...towardNightOne(m, "shelf", "tidy", "整理陈列"),
+      title: "理一理临窗货架", text: "扎好散开的伞带，把饭盒的标签转过来。"
+    };
+    const canPair = Object.keys(night.pairs).some(key => key.split("+").every(id => night.clues.includes(id)));
+    if (canPair) return {
+      action: m.panel === "book" ? "book-focus" : "book", label: m.panel === "book" ? "选择线索" : "打开记忆册",
+      title: "把两条线索放在一起", text: "看看它们记的是不是同一趟末班车。"
+    };
+    return {
+      ...towardNightOne(m, "door", "timetable", "看末班车站牌"),
+      title: "查查末班车", text: "阿澄把伞朝着站牌。也可以从收银台后面进监控室。"
+    };
   }
   function nextAction(m) {
     if (ctx.revisit) return { action: "continue", label: "回到值班" };
@@ -224,7 +251,11 @@
   function spots(m) {
     if (ctx.nightSix) {
       if (m.scene === "shelf") return [["tidy", "整理陈列", 48, 81], ["label", "饭盒标签", 52, 39]];
-      if (m.scene === "door") return [["timetable", "末班车站牌", 32, 38], ["umbrella", "阿澄的伞", 63, 75]];
+      if (m.scene === "door") {
+        const row = [["timetable", "末班车站牌", 32, 38], ["umbrella", "阿澄的伞", 63, 75]];
+        if (ctx.nightSix.pair && !ctx.revisit) row.push(["continue", "玻璃门", 61, 41]);
+        return row;
+      }
     }
     switch (m.scene) {
       case "overview": return [["go-shelf", "货架", 17, 39], ["go-till", "收银台", 11, 80], ["go-door", "店门", 65, 49]];
@@ -250,25 +281,34 @@
       const night = ctx.nightSix;
       if (p === "tidy") {
         title = "整理临窗货架";
-        body = night.phase === "shelf" ? "收好散开的伞带，把保温饭盒转到标签朝外。确认整理后用掉一格营业时间。" : "伞已经扎好，保温饭盒的标签朝外。";
+        body = night.phase === "shelf" ? "伞带垂在货架外面，饭盒的标签朝里。"
+          : '伞已经扎好，饭盒的标签终于露出来了。';
         if (night.phase === "shelf") {
-          buttons = btn("sort-umbrella", sortedGoods.has("umbrella") ? "雨伞已归位" : "收好雨伞", selected(sortedGoods.has("umbrella"))) +
-            btn("sort-lunchbox", sortedGoods.has("lunchbox") ? "饭盒已摆正" : "摆正饭盒", selected(sortedGoods.has("lunchbox"))) +
-            btn("commit-tidy", "确认整理 · 1 格", sortedGoods.size === 2 ? "" : "disabled");
-        }
+          buttons = btn("sort-umbrella", m.sortedGoods.includes("umbrella") ? "✓ 雨伞已归位" : "收好雨伞", selected(m.sortedGoods.includes("umbrella"))) +
+            btn("sort-lunchbox", m.sortedGoods.includes("lunchbox") ? "✓ 饭盒已摆正" : "摆正饭盒", selected(m.sortedGoods.includes("lunchbox"))) +
+            btn("commit-tidy", night.time > 0 ? "确认整理 · 1 格" : "确认整理", m.sortedGoods.length === 2 ? "" : "disabled");
+        } else buttons = btn("label", "看看饭盒标签");
       } else if (p === "book" || p === "bag") {
         title = "值班记忆册";
-        body = "选两条相关证据，看看它们是否记录了同一件事。";
-        buttons = night.clues.map(id => btn("select-" + id, night.definitions[id].name, selected(selectedClues.includes(id)))).join("");
-        body += night.clues.map(id => itemLine(night.definitions[id].name, night.definitions[id].result)).join("");
-        if (night.pair) body += itemLine("已关联", night.pairs[night.pair]);
-        else buttons += btn("connect", "关联这两条线索", selectedClues.length === 2 ? "" : "disabled");
+        body = night.pair ? "这两条记录已经夹在同一页。" : "圈出两条证据，再试着关联。";
+        const pairedIds = night.pair?.split("+") || [];
+        const cards = night.clues.map(id => {
+          const clue = night.definitions[id];
+          const contents = `<strong>${clue.name}</strong><span>${clue.result}</span>`;
+          if (night.pair) return `<div class="ex-clue-entry ${pairedIds.includes(id) ? "is-linked" : ""}">${contents}</div>`;
+          return btn("select-" + id, contents, `class="ex-clue-entry ${selectedClues.includes(id) ? "is-selected" : ""}" aria-pressed="${selectedClues.includes(id)}"`);
+        });
+        buttons = `<div class="ex-clue-entries">${cards.join("")}</div>`;
+        if (night.pair) buttons += `<p class="ex-link-result" role="status">${night.pairs[night.pair]}</p>`;
+        else buttons += btn("connect", `关联线索 · ${selectedClues.length}/2`, selectedClues.length === 2 ? "" : "disabled");
       } else if (p === "scanner") {
         title = "收银机的副联";
         body = night.definitions.receipt.result;
       } else if (p === "recorder") {
         title = "门口摄像头 · 00:17";
-        body = night.clues.includes("camera") ? night.definitions.camera.result : "屏幕上的雨滴砸到玻璃时，门外还是空的。把录像与眼前的店门对照一遍。";
+        body = night.clues.includes("camera") ? night.definitions.camera.result
+          + '<span class="ex-clock-pair"><span>录像时间 <b>00:17:00</b></span><span>店里时钟 <b>00:16:43</b></span></span>'
+          : "门外空着。屏幕的玻璃上却多了一道影子。";
         if (!night.clues.includes("camera") && night.phase === "investigate") buttons = btn("camera-compare", "对照录像和门外");
       } else if (p === "timetable") {
         title = "雾港站 · 末班到站";
@@ -389,10 +429,7 @@
       `class="ex-hotspot" style="left:${x}%;top:${y}%"`)).join("");
     const caption = m.scene === "shelf" && m.shelfChanged ? "刚才背光的瓶子已经靠到柜门。地板干着，几个橘色瓶盖却在滴水。" : room.caption;
     const night = ctx.nightSix;
-    const next = night ? (night.pair ? {action: "continue", label: "去听第三次门铃"}
-      : night.phase === "shelf" ? {action: m.scene === "shelf" ? "tidy" : toward(m, "shelf"), label: "去临窗货架"}
-      : night.clues.length > 1 ? {action: "book", label: "打开记忆册"}
-      : {action: m.scene === "door" ? "timetable" : toward(m, "door"), label: "去门边看站牌"}) : nextAction(m);
+    const next = night ? nightOneGuide(m, night) : nextAction(m);
     const milestones = night ? [
       ["小票已收好", "收好小票", true],
       ["阿澄的伞", "接待阿澄", true],
@@ -415,10 +452,10 @@
           ${detail(m)}
         </div>
         <aside class="ex-rail" aria-label="第一夜任务栏">
-          <div class="ex-note-heading"><span class="ex-rail-kicker">值班手记</span><small>雾港 · 11/08</small></div>
+          <div class="ex-note-heading"><span class="ex-rail-kicker">值班手记</span><small>${night?.phase === "shelf" ? `剩余 ${night.time} 格` : "雾港 · 11/08"}</small></div>
           <ol class="ex-progress">${milestones.map(([finished, pending, done], index) =>
             `<li class="${done ? "is-done" : index === milestones.findIndex(([, , complete]) => !complete) ? "is-current" : ""}"${!done && index === milestones.findIndex(([, , complete]) => !complete) ? ' aria-current="step"' : ""}><span aria-hidden="true">${done ? "✓" : ""}</span>${done ? finished : pending}</li>`).join("")}</ol>
-          <div class="ex-current"><strong>${night ? (night.pair ? "门铃响了" : night.phase === "shelf" ? "整理临窗货架" : "查清小票的时间") : ctx.revisit ? "翻翻之前记下的事" : tasks[phase(m)][0]}</strong><p>${night ? (night.phase === "shelf" ? "把伞和饭盒归位。" : "在记忆册对照你找到的物件。") : nextInstruction(m)}</p>
+          <div class="ex-current"><strong>${night ? next.title : ctx.revisit ? "翻翻之前记下的事" : tasks[phase(m)][0]}</strong><p>${night ? next.text : nextInstruction(m)}</p>
             ${btn(next.action, next.label, 'class="ex-next-button"')}
             ${night && !night.pair ? btn("hint", hintLevel === 0 ? "提示" : hintLevel < 3 ? "下一条提示" : "收起提示", 'class="ex-hint-button"') : ""}
           </div>
@@ -528,34 +565,55 @@
     if (ctx.nightSix) {
       const night = ctx.nightSix;
       if (action === "hint") { hintLevel = (hintLevel + 1) % 4; draw(); return; }
-      if (action === "continue" && (night.pair || ctx.revisit)) { ctx.onComplete(); return; }
+      if (action === "continue" && ((night.pair && m.scene === "door") || ctx.revisit)) { ctx.onComplete(); return; }
+      if (action === "book-focus") {
+        ctx.root.querySelector(".ex-clue-entry[aria-pressed]")?.focus();
+        return;
+      }
       if (action === "timetable") {
         investigate(action, trigger);
         night.onClue("timetable");
         return;
       }
       if (action === "umbrella") { investigate(action, trigger); night.onClue("umbrella"); return; }
-      if (action === "camera-compare") { night.onClue("camera"); return; }
-      if (action === "label") { investigate(action, trigger); night.onLabel(); return; }
-      if (action.startsWith("sort-") && night.phase === "shelf" && m.panel === "tidy") {
-        sortedGoods.add(action.slice(5));
-        message = sortedGoods.size === 2 ? "两件货都已经归位。确认后合上货架账。" : "归位了一件，还剩一件。";
-        draw();
+      if (action === "camera-compare") {
+        night.onClue("camera");
+        ctx.root.querySelector("#ex-detail-title")?.focus({preventScroll: true});
         return;
       }
-      if (action === "commit-tidy" && m.panel === "tidy" && sortedGoods.size === 2) { night.onTidy(); return; }
+      if (action === "label") { investigate(action, trigger); night.onLabel(); return; }
+      if (action.startsWith("sort-") && night.phase === "shelf" && m.panel === "tidy") {
+        const id = action.slice(5);
+        if (m.sortedGoods.includes(id)) return;
+        m.sortedGoods.push(id);
+        finish("tidy-draft", id === "umbrella" ? "你把伞带绕紧，货架前空出了一点地方。" : "饭盒转了半圈。标签上有一行手写字。", "ui");
+        return;
+      }
+      if (action === "commit-tidy" && m.panel === "tidy" && m.sortedGoods.length === 2) {
+        message = "货架整理好了。";
+        night.onTidy();
+        sound("success");
+        return;
+      }
       if (action.startsWith("select-")) {
         const id = action.slice(7);
         if (!night.clues.includes(id)) return;
-        selectedClues = selectedClues.includes(id) ? selectedClues.filter(key => key !== id) : [...selectedClues.slice(-1), id];
+        if (selectedClues.length === 2 && !selectedClues.includes(id)) {
+          message = "先取消一条已圈出的线索，再选另一条。";
+        } else {
+          selectedClues = selectedClues.includes(id) ? selectedClues.filter(key => key !== id) : [...selectedClues, id];
+          message = "";
+        }
         draw();
         return;
       }
       if (action === "connect") {
         if (selectedClues.length !== 2) return;
+        message = "";
         night.onPair(selectedClues);
         if (ctx?.nightSix && !ctx.nightSix.pair) {
-          message = "这两件东西还不能互相印证。对照收据、站牌或监控再试。";
+          message = "这两条记录没有共同的时间。找一件能核对 00:17 的东西。";
+          sound("blocked");
           draw();
         }
         return;

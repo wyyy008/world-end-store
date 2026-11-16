@@ -11,7 +11,8 @@ async (page) => {
   await page.emulateMedia({reducedMotion:"reduce"});
   await click("#continue-game-button");
   await click("#open-closing");
-  await page.getByRole("button", {name:/仍然打烊/}).click();
+  const earlyClosing = page.getByRole("button", {name:/仍然打烊/});
+  if (await earlyClosing.isVisible()) await earlyClosing.click();
   await click("#keepsake-list button");
   assert(JSON.parse(await original()).nightClosed, "first night did not close");
   await click('[data-next-route="station"]');
@@ -38,6 +39,8 @@ async (page) => {
   await scene("back"); await scene("go-till"); await scene("go-cctv"); await scene("recorder"); await scene("camera-compare");
   await scene("book"); await scene("select-camera"); await scene("select-receipt"); await scene("connect");
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile overflow");
+  assert(await page.locator('[data-scene-action="continue"]').count() === 0, "door opened from the CCTV room");
+  await scene("back"); await scene("back"); await scene("go-door");
   await scene("continue");
   await click('[data-visitor-choice="verify"]');
   await click("#continue-after-third-visitor");
