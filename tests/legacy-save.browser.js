@@ -32,6 +32,18 @@ async (sourcePage) => {
       results.next.transactions.length !== 1 || results.next.firstNightExperience.changeErrors !== 100) {
     throw Error("Legacy save check failed: " + JSON.stringify(errors));
   }
+  await page.locator("#open-closing").click();
+  const earlyClosing = page.getByRole("button", {name: /仍然打烊/});
+  if (await earlyClosing.isVisible()) await earlyClosing.click();
+  await page.locator("#keepsake-list button:not(:disabled)").first().click();
+  await page.locator('[data-next-route="summer"]').click();
+  for (let i = 0; i < 60 && await page.locator("#finale-dialog[open]").count(); i++) {
+    await page.locator("#finale-continue").click();
+  }
+  await page.getByRole("button", {name: /倒着延伸的水迹/}).click();
+  if (errors.length || !await page.evaluate(() => state.nightIndex === 1 && state.flags.doorTraceRead)) {
+    throw Error("Opening the door failed to leave a night-two trace: " + JSON.stringify(errors));
+  }
   await context.close();
-  return {legacyPreserved:true,continuedAt:"investigate",noDuplicateSale:true,errorCount:100,doorDecision:"open"};
+  return {legacyPreserved:true,continuedAt:"investigate",noDuplicateSale:true,errorCount:100,doorDecision:"open",nightTwoTrace:true};
 }

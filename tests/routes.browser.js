@@ -10,12 +10,14 @@ async (page) => {
   async function story() {
     for (let i=0; i<120 && await isVisible("#finale-dialog[open] #finale-continue"); i++) await click("#finale-continue");
   }
-  async function closeNight() {
+  async function closeNight(openParcel) {
+    if (openParcel) await page.getByRole("button",{name:/把包裹放上柜台/}).first().click();
     await click("#open-closing");
     const early = page.getByRole("button",{name:/仍然打烊/});
     if (await early.isVisible()) await early.click();
     if (await early.isVisible()) await early.click();
-    if (await page.getByRole("button",{name:/重新封存/}).isVisible()) await page.getByRole("button",{name:/重新封存/}).first().click();
+    if (openParcel) await page.getByRole("button",{name:/拆开包裹/}).click();
+    else if (await page.getByRole("button",{name:/重新封好包裹/}).isVisible()) await page.getByRole("button",{name:/重新封好包裹/}).click();
     else await click("#keepsake-list button:not(:disabled)");
     await story();
     expected((await get()).nightClosed, "night was not closed");
@@ -24,7 +26,7 @@ async (page) => {
     const nights=[];
     while (true) {
       const night=(await get()).nightIndex+1;
-      await closeNight();
+      await closeNight(route === "summer" && night === 8);
       nights.push(night);
       if (night===8) break;
       if (night===1) {
@@ -32,8 +34,13 @@ async (page) => {
         if (await isVisible("[data-chapter-skip]")) await click("[data-chapter-skip]");
       } else await click("#next-night");
       await story();
+      if (route === "summer" && night === 1) {
+        await click("[data-night-two-trace]");
+        expected((await get()).flags.doorTraceRead, "night two CCTV trace was not recorded");
+      }
     }
-    expected((await get()).finished && (await get()).route===route, "end was not reached");
+    const final = await get();
+    expected(final.finished && final.route === route && final.closingChoice === (route === "summer" ? "openParcel" : "sealParcel"), "expected ending was not reached");
     return nights;
   }
   await page.goto("http://127.0.0.1:8765/index.html?preview=1");

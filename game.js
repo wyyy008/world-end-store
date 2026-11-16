@@ -2438,6 +2438,8 @@ function openStockShortageDialog(guest) {
   const quantity = guest.quantity || 1;
   const restockCost = product.cost * shortage;
   const blockedReason = restockBlockedReason(guest.product, shortage);
+  const firstNightFallback = (guest.id === "acheng-1" && firstNightPhase() === "acheng") ||
+    (v6FirstNight() && ["commuter-1", "shen-1"].includes(guest.id));
   const dialog = document.querySelector("#trade-dialog");
   dialog.classList.remove("is-vn");
   document.querySelector("#trade-title").textContent = `柜台前：${guest.name}`;
@@ -2462,7 +2464,7 @@ function openStockShortageDialog(guest) {
       </button>
     </div>
     <div class="trade-result-actions dialog-secondary-action">
-      ${v6FirstNight() && ["acheng-1", "commuter-1", "shen-1"].includes(guest.id) ? '<button class="secondary-button" type="button" id="shortage-story">先和客人说一声</button>' : ""}
+      ${firstNightFallback ? '<button class="secondary-button" type="button" id="shortage-story">先和客人说一声</button>' : ""}
       <button class="text-button" type="button" id="shortage-cancel">先回柜台</button>
     </div>
   `;

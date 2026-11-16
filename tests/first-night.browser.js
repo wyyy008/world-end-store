@@ -15,6 +15,7 @@ async (page) => {
     await click(`[data-scene-action="${action}"]`);
     if (action.startsWith("go-") || action === "back") await page.waitForTimeout(190);
   }
+  await page.setViewportSize({width:1366,height:768});
   await page.goto("http://127.0.0.1:8765/index.html");
   await page.emulateMedia({reducedMotion:"reduce"});
   if (await page.getByRole("button", {name:"跳过动画"}).isVisible()) await page.getByRole("button", {name:"跳过动画"}).click();
@@ -22,7 +23,11 @@ async (page) => {
   if (await page.locator("#new-game-dialog[open]").count()) await click("#confirm-new-game");
   await consumeStory();
   await click("#counter-stage [data-v6-register]");
-  for (const id of ["umbrella","coffee","bag"]) await click(`[data-first-scan="${id}"]`);
+  await click('[data-first-scan="umbrella"]');
+  await page.reload();
+  await enter();
+  assert(await page.locator(".pos-display strong").textContent() === "¥10", "scan progress did not restore");
+  for (const id of ["coffee","bag"]) await click(`[data-first-scan="${id}"]`);
   await click("#v6-register-record");
   await click('[data-first-change="20"]');
   assert(await page.locator(".v6-till-feedback").isVisible(), "wrong change has no inline feedback");
@@ -38,6 +43,10 @@ async (page) => {
   await page.getByRole("button", {name:"接待阿澄", exact:true}).first().click();
   await click('[data-v6-umbrella="ask"]');
   await click('[data-trade-price="normal"]');
+  const trade = await get();
+  await page.reload();
+  await enter();
+  assert((await get()).transactions.length === trade.transactions.length, "reloading repeated Ah Cheng's sale");
   await click("#trade-continue");
   await consumeStory();
   assert((await get()).firstNightExperience.phase === "shelf", "shelf not unlocked");
@@ -72,6 +81,7 @@ async (page) => {
   assert((await get()).firstNightExperience.combinedClues === "receipt+timetable", "pair not saved");
   assert((await get()).time === 4, "investigation consumed time");
   assert(await page.locator(".ex-clue-entry.is-linked").count() === 2, "linked evidence not marked");
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desktop overflow");
   await scene("continue");
   assert(await page.locator('[data-visitor-choice="verify"]').count() === 0, "verify without camera");
   await click('[data-visitor-choice="wait"]');
