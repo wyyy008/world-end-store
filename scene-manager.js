@@ -285,10 +285,11 @@
     if (!node) return;
     if (opening()) {
       const mode = ctx.nightSix.guideMode;
-      const copy = mode === "detailed" ? "点玻璃门的把手，请客人进来。" :
-        mode !== "off" && hintLevel ? "门外有人在等。" : "";
-      node.textContent = copy;
-      node.hidden = !copy;
+      const hints = ["", "门外有人在等。", "玻璃门还关着。", "点玻璃门的把手，请客人进来。"];
+      const level = mode === "off" ? 0 : mode === "detailed" ? 3 : hintLevel;
+      node.textContent = hints[level];
+      node.hidden = level === 0;
+      ctx.root.querySelector('[data-scene-action="open-door"]')?.classList.toggle("is-hinted", level >= 2);
       return;
     }
     if (ctx.nightSix) {
@@ -327,7 +328,7 @@
         const placement = ctx.nightSix.umbrellaPlacement;
         const row = [
           ["timetable", "末班车站牌", 32, 38],
-          ["umbrella", "阿澄的伞", placement ? (placement === "boundary" ? 28 : 21) : 63, 75]
+          ["umbrella", "阿澄的伞", placement ? (placement === "boundary" ? 9 : 22) : 63, placement ? 81 : 75]
         ];
         if (ctx.nightSix.pair && !ctx.revisit) row.push(["continue", "玻璃门", 61, 41]);
         return row;
@@ -527,11 +528,9 @@
     if (restoreFocus) root.querySelector('[data-scene-action="open-door"]').focus({preventScroll: true});
   }
 
-  function leftUmbrella(scene, night) {
-    const placement = night?.version === 7 ? night.umbrellaPlacement : null;
-    if (!["leave", "ask", "boundary"].includes(placement) || !["overview", "door"].includes(scene)) return "";
+  function placedUmbrella(placement) {
+    if (!["leave", "ask", "boundary"].includes(placement)) return "";
     return `<div class="ex-left-umbrella" data-placement="${placement}" aria-hidden="true">
-      <span class="ex-left-umbrella-sleeve"></span><span class="ex-left-umbrella-handle"></span>
       ${placement === "ask" ? '<span class="ex-left-umbrella-tape"></span>' : ""}
     </div>`;
   }
@@ -565,7 +564,7 @@
       <div class="ex-layout">
         <div class="ex-main">
           <div class="ex-stage"><div class="ex-art" aria-hidden="true"></div><div class="ex-effects" aria-hidden="true"></div><div class="ex-prop" aria-hidden="true"></div>
-            ${leftUmbrella(m.scene, night)}
+            ${night?.version === 7 && ["overview", "door"].includes(m.scene) ? placedUmbrella(night.umbrellaPlacement) : ""}
             ${night && m.scene === "cctv" && m.panel === "recorder" && night.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
           <div class="ex-footer">${room.parent ? btn("back", "‹ 返回" + rooms[room.parent].title, 'class="ex-back"') : ""}<span class="ex-caption">${caption}</span></div>
           ${detail(m)}
@@ -812,5 +811,5 @@
       ctx.root.querySelector("#ex-detail-title")?.focus();
     }
   }
-  window.SceneManager = Object.freeze({ createState, normalize, render, deactivate, preloadArt, prepareRooms });
+  window.SceneManager = Object.freeze({ createState, normalize, render, deactivate, preloadArt, prepareRooms, placedUmbrella });
 })();

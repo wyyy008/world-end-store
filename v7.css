@@ -1,3 +1,5 @@
+:root { --v7-umbrella-outline: polygon(0 78%, 5% 64%, 20% 52%, 46% 32%, 78% 13%, 94% 1%, 100% 8%, 95% 18%, 91% 30%, 71% 54%, 51% 66%, 36% 75%, 25% 87%, 15% 99%, 5% 98%, 0 89%); }
+
 /* Local files cannot reliably make the cross-origin font request used by @font-face. */
 :root.local-files { --font: "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
 
@@ -256,7 +258,7 @@
   --v7-crop-height: .1077;
   --v7-crop-x: -.1561;
   --v7-crop-y: -.4258;
-  --v7-crop-outline: polygon(0 78%, 5% 64%, 20% 52%, 46% 32%, 78% 13%, 94% 1%, 100% 8%, 95% 18%, 91% 30%, 71% 54%, 51% 66%, 36% 75%, 25% 87%, 15% 99%, 5% 98%, 0 89%);
+  --v7-crop-outline: var(--v7-umbrella-outline);
 }
 
 .v7-first-night .scene-hotspot[data-scene-scan="coffee"] {
@@ -424,11 +426,18 @@
   cursor: auto;
 }
 .v7-first-night .v7-receipt .future-receipt > span:first-child { color: #3d3933; text-align: left; }
-.v7-first-night .v7-receipt .future-receipt em { padding-top: 6px; }
-.v7-first-night .v7-receipt .future-receipt em strong { border: 0; padding: 0; font: 700 20px/1.6 ui-monospace, monospace; }
-.v7-first-night .v7-receipt .v7-thought { margin: 5px 0 9px; color: #5f4e42; font-size: 13px; font-style: italic; }
+.v7-receipt-stamp {
+  display: grid;
+  gap: 3px;
+  padding: 5px 0 10px;
+  color: #3d3933;
+}
+.v7-first-night .v7-receipt .future-receipt .v7-receipt-stamp strong {
+  border: 0;
+  padding: 0;
+  font: 600 19px/1.4 ui-monospace, monospace;
+}
 .v7-first-night .v7-receipt button:not(:disabled) { min-height: 44px; width: 100%; }
-.v7-first-night .v7-receipt :is(em, .v7-receipt-time) { color: #813f36; }
 
 @keyframes v7-receipt-feed {
   from { opacity: 0; transform: translateY(-8px); }
@@ -503,42 +512,65 @@
   padding-inline: 10px 0;
   color: #d7c7ac;
 }
+.v7-umbrella-reply .primary-button {
+  background: #e0c299;
+  color: #2d2317;
+}
 
-/* Her umbrella remains at the door after the story hands off to exploration. */
+.v7-door-outcome {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  overflow: hidden;
+  container-type: size;
+  background: #1b2327;
+}
+.v7-door-outcome-frame {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: max(100%, 150cqh);
+  aspect-ratio: 3 / 2;
+  background: url("assets/scenes/ex-door.jpg") left bottom / 100% 100% no-repeat;
+}
+.vn-stage[data-v7-umbrella-outcome] :is(.vn-character, .vn-object) { visibility: hidden; }
+.v7-door-outcome[data-scene="door"] .ex-left-umbrella {
+  width: clamp(72px, 21%, 165px);
+}
+
+/* Use the same item the player scanned and sold. Its folded tip rests on the floor. */
 .ex-left-umbrella {
-  --v7-umbrella-angle: 24deg;
+  --v7-umbrella-angle: 96deg;
   position: absolute;
   left: 65%;
-  top: 49%;
+  top: 69%;
   z-index: 1;
-  width: clamp(9px, 2%, 26px);
-  height: 21%;
-  transform: rotate(var(--v7-umbrella-angle));
-  transform-origin: center bottom;
+  width: clamp(52px, 13%, 108px);
+  aspect-ratio: 2572 / 1077;
+  transform-origin: 98% 10%;
+  transform: translate(-98%, -10%) rotate(var(--v7-umbrella-angle));
+  filter: drop-shadow(1px 1px 1px #18110c9e);
   pointer-events: none;
 }
-.ex-left-umbrella[data-placement="ask"] { --v7-umbrella-angle: 34deg; }
-.ex-left-umbrella[data-placement="boundary"] { left: 69%; --v7-umbrella-angle: 15deg; }
-[data-scene="door"] .ex-left-umbrella { left: 21%; top: 53%; height: 23%; }
-[data-scene="door"] .ex-left-umbrella[data-placement="boundary"] { left: 28%; }
-.ex-left-umbrella-sleeve {
+.ex-left-umbrella::before {
+  content: "";
   position: absolute;
-  inset: 24% 4% 0;
-  background: linear-gradient(100deg, transparent 15%, #938b7588 28%, #f1d9b082 43%, #a2a8a87d 60%, #211d17e6 83%, transparent 96%);
-  clip-path: polygon(0 0, 85% 4%, 100% 30%, 79% 58%, 58% 96%, 48% 100%, 30% 92%, 14% 45%);
+  inset: 0;
+  background: url("assets/scenes/first-sale-wide.jpg") 21.015% 93.55% / 388.8% auto no-repeat;
+  clip-path: var(--v7-umbrella-outline);
 }
-.ex-left-umbrella-handle {
-  position: absolute;
-  inset: 3% 42% 74% 3%;
-  border-radius: 48% 45% 0 37%;
-  border: 2px solid #4f3a2e;
-  border-bottom-color: transparent;
-  box-shadow: inset 1px 0 #c09d78;
-}
+.ex-left-umbrella[data-placement="ask"] { --v7-umbrella-angle: 101deg; }
+.ex-left-umbrella[data-placement="boundary"] { left: 69%; --v7-umbrella-angle: 114deg; }
+[data-scene="door"] .ex-left-umbrella { left: 22%; top: 96%; }
+[data-scene="door"] .ex-left-umbrella[data-placement="boundary"] { left: 9%; }
 .ex-left-umbrella-tape {
   position: absolute;
-  inset: 18% 43% 74% 38%;
-  background: #d5a271;
+  left: 19%;
+  top: 65%;
+  width: 9%;
+  height: 20%;
+  background: #9f8d71;
+  clip-path: polygon(0 17%, 58% 0%, 100% 80%, 40% 100%);
 }
 @media (max-width: 600px) {
   .v7-first-night .frame-main { grid-template-rows: 48px minmax(0, 1fr); }

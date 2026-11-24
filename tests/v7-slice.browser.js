@@ -55,6 +55,7 @@ async (sourcePage) => {
     }
 
     try {
+      if (choice === "ask") await page.clock.install();
       await page.goto(appUrl.href);
       await click("#opening-skip");
       await click("#new-game-button");
@@ -71,6 +72,15 @@ async (sourcePage) => {
       await noOverflow("opening");
 
       if (choice === "ask") {
+        const hint = guidance.locator(".ex-hint");
+        assert(!await hint.isVisible(), "natural guidance was visible before waiting");
+        await page.clock.fastForward(31000);
+        assert(await hint.textContent() === "门外有人在等。", "early natural hint is missing");
+        await page.clock.fastForward(30000);
+        assert(await hint.textContent() === "玻璃门还关着。" && await door.evaluate(node => node.classList.contains("is-hinted")),
+          "second natural hint did not mark the door");
+        await page.clock.fastForward(30000);
+        assert(await hint.textContent() === "点玻璃门的把手，请客人进来。", "last natural hint did not explain how to open the door");
         await setGuide("detailed");
         assert(await guidance.getByText("点玻璃门的把手，请客人进来。").isVisible(), "detailed hint is missing");
         await setGuide("off");
@@ -86,16 +96,18 @@ async (sourcePage) => {
       }
       await scan("umbrella").waitFor();
       assert(!(await change(30).isVisible()), "change is available before scanning items");
-      await activate(scan("umbrella"));
+      const scanOrder = choice === "boundary" ? ["bag", "coffee", "umbrella"] : ["umbrella", "coffee", "bag"];
+      await activate(scan(scanOrder[0]));
       assert(await page.locator("[data-v7-tray-item]").count() === 1, "the scanned prop did not move to the tray");
-      assert((await page.locator(".pos-display").innerText()).includes("¥10"), "the display did not register the first item");
+      assert((await page.locator(".pos-display").innerText()).includes(choice === "boundary" ? "¥4" : "¥10"),
+        "the display did not register the first item");
       if (choice === "ask") {
         await reloadAndContinue();
         assert(await page.locator("[data-v7-tray-item]").count() === 1, "the scanned prop was lost after refresh");
       }
-      await activate(scan("coffee"));
-      await activate(scan("bag"));
-      assert(await page.locator("[data-v7-tray-item]").count() === 3, "the tray did not receive every item");
+      for (const id of scanOrder.slice(1)) await activate(scan(id));
+      const trayOrder = await page.locator("[data-v7-tray-item]").evaluateAll(items => items.map(item => item.dataset.v7TrayItem));
+      assert(trayOrder.join() === scanOrder.join(), "the tray did not keep the order in which goods were scanned");
       assert((await page.locator(".pos-display").innerText()).includes("¥20"), "the display did not total the items");
       assert(!(await receipt.isVisible()) && !(await change(30).isVisible()), "receipt or change appeared before payment");
       await activate(tender);
@@ -141,6 +153,7 @@ async (sourcePage) => {
         assert(documentText.includes(fragment), "first receipt is missing " + fragment);
       }
       assert(/明天|明日/.test(documentText), "first receipt does not show tomorrow's date");
+      assert(!documentText.includes("日期不对"), "receipt narration gave away the anomaly");
       await noNarrator();
       await noOverflow("receipt");
       if (choice === "ask") {
@@ -157,11 +170,19 @@ async (sourcePage) => {
       await click('[data-trade-price="normal"]');
       const umbrellaOption = page.locator('[data-v7-umbrella="' + choice + '"]');
       await umbrellaOption.waitFor();
+      if (choice === "leave") {
+        await click('[data-close="trade-dialog"]');
+        await activate(page.getByRole("button", { name: "听阿澄说完", exact: true }));
+        await umbrellaOption.waitFor();
+      }
       assert(await page.locator("[data-v7-umbrella]").count() === 3, "the post-sale conversation does not have three choices");
       const beforeReply = await save();
       await activate(umbrellaOption);
       const reply = page.locator('.v7-umbrella-reply[data-reply="' + choice + '"]');
       const reaction = await reply.innerText();
+      const outcome = page.locator(`.v7-door-outcome [data-placement="${choice}"]`);
+      assert(await outcome.isVisible(), "the chosen umbrella placement did not appear in the doorway");
+      if (choice === "ask") assert(await outcome.locator(".ex-left-umbrella-tape").isVisible(), "the dialogue cut did not show the taped handle");
       const afterReply = await save();
       assert(afterReply.firstNightExperience.umbrellaInteraction === choice, "阿澄's response did not persist");
       assert(afterReply.memories.length === beforeReply.memories.length + 1, "the umbrella response was missing from the memory book");
@@ -173,11 +194,21 @@ async (sourcePage) => {
         await page.locator("#trade-continue").waitFor();
         assert(economy(await save()) === economy(afterReply), "refresh duplicated 阿澄's sale");
         assert((await reply.innerText()) === reaction, "阿澄's response was lost after refresh");
+        assert(await outcome.isVisible(), "the doorway outcome was lost after refresh");
+      } else if (choice === "leave") {
+        await click('[data-close="trade-dialog"]');
+        await activate(page.getByRole("button", { name: "看看门边", exact: true }));
+        await outcome.waitFor();
+        assert(economy(await save()) === economy(afterReply), "resuming the doorway outcome changed the sale");
       }
       await noOverflow("umbrella conversation");
       await click("#trade-continue");
-      const umbrella = page.locator('.ex-left-umbrella[data-placement="' + choice + '"]');
+      const umbrella = page.locator('#exploration-root .ex-left-umbrella[data-placement="' + choice + '"]');
       await umbrella.waitFor();
+      if (!touch) {
+        assert(await page.locator("#exploration-root .ex-title:focus").count() === 1,
+          "focus did not move to the shop after leaving the dialogue");
+      }
       assert((await save()).firstNightExperience.phase === "shelf", "the conversation did not return to exploration");
       if (choice === "ask") assert(await umbrella.locator(".ex-left-umbrella-tape").isVisible(), "asking did not expose the taped handle");
       assert(await page.locator('[data-scene-action="go-shelf"]').first().isVisible(), "legacy shelf exploration is not reachable");

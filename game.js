@@ -1331,7 +1331,6 @@ function inspectFirstReceipt() {
   const experience = state.firstNightExperience;
   if (v7FirstNight() && !experience.receiptRead) {
     experience.receiptRead = true;
-    logVnLine("", "……日期不对。", "雾港 · 收银台");
     playSfx("page");
     commit();
     document.querySelector("[data-v7-take-receipt]")?.focus({ preventScroll: true });
@@ -1525,15 +1524,18 @@ function renderV7Register(phase, experience) {
           <small>透明雨伞　¥10<br>罐装咖啡　 ¥6<br>防雨纸袋　 ¥4</small>
           <strong>合计 ¥20</strong>
           <small>实收 ¥50　找零 ¥30</small>
-          <em>交易日期：明天<br><strong>00:17</strong><br>第三次门铃响起时，请先看清门外的人。</em>
+          <div class="v7-receipt-stamp">
+            <span>交易日期：明天</span>
+            <strong>00:17</strong>
+            <span>第三次门铃响起时，请先看清门外的人。</span>
+          </div>
         </div>
-        <p class="v7-thought">……日期不对。</p>
         <button type="button" class="primary-button" data-v7-take-receipt>收进抽屉</button>
       </div>` : "";
     scene.querySelector("[data-v7-take-receipt]")?.addEventListener("click", inspectFirstReceipt);
     return;
   }
-  const scanned = FIRST_SALE_ITEMS.filter(item => experience.scanned.includes(item.id));
+  const scanned = experience.scanned.map(id => FIRST_SALE_ITEMS.find(item => item.id === id));
   const total = scanned.reduce((sum, item) => sum + item.price, 0);
   const ready = scanned.length === FIRST_SALE_ITEMS.length;
   scene.innerHTML = `
@@ -2165,6 +2167,7 @@ function preloadNightOpeningArt(night) {
 
 function preloadShiftArt(night) {
   const artwork = [];
+  if (v7FirstNight() && firstNightPhase() === "acheng") artwork.push("assets/scenes/ex-door.jpg");
   const laterGuest = night.cast.find(guest => guest.id !== state.stage && !state.served[guest.id]);
   if (!state.nightClosed && laterGuest) artwork.push(portraitPath(portraitIdForName(laterGuest.name)));
   if (night.number === 1) {
@@ -2331,7 +2334,9 @@ function renderCustomer() {
     renderFirstNightScene();
     return;
   }
-  const guests = counterGuests();
+  const achengVisit = v7FirstNight() && firstNightPhase() === "acheng";
+  const finishingUmbrella = achengVisit && state.pendingFeedback?.guestId === "acheng-1";
+  const guests = finishingUmbrella ? [CONTENT.firstNight.cast[0]] : counterGuests();
   renderCounterStage(guests);
   elements.customerScene.replaceChildren();
   elements.customerActions.replaceChildren();
@@ -2369,19 +2374,29 @@ function renderCustomer() {
 
     const line = document.createElement("p");
     line.className = "customer-line";
-    line.textContent = v7FirstNight() && firstNightPhase() === "acheng"
-      ? "“老板，透明的那把多少钱？”" : guestLine(guest);
+    if (finishingUmbrella) {
+      line.textContent = V7_UMBRELLA_REPLIES[state.firstNightExperience.umbrellaInteraction]?.quote
+        || "“这把伞……能先放在这儿吗？”";
+    } else {
+      line.textContent = achengVisit ? "“老板，透明的那把多少钱？”" : guestLine(guest);
+    }
 
     const note = document.createElement("p");
     note.className = "customer-note";
     note.textContent = guest.note;
 
     elements.customerScene.append(person, line);
-    if (!v7FirstNight() || firstNightPhase() !== "acheng") elements.customerScene.append(note);
+    if (!achengVisit) elements.customerScene.append(note);
 
     const action = document.createElement("button");
     action.type = "button";
     action.className = "primary-button";
+    if (finishingUmbrella) {
+      action.textContent = state.firstNightExperience.umbrellaInteraction ? "看看门边" : "听阿澄说完";
+      action.addEventListener("click", restorePendingFeedback);
+      elements.customerActions.append(action);
+      return;
+    }
     action.textContent = usesFirstNightScenes() && guest.id === "commuter-1" ? "拿咖啡" : guest.action;
     action.addEventListener("click", () => openGuestFlow(guest));
 
@@ -3083,20 +3098,17 @@ function renderPurchaseResult(guest, amount, option) {
 const V7_UMBRELLA_REPLIES = {
   leave: {
     label: "可以，放着吧。",
-    quote: "“谢谢。再往玻璃那边一点……嗯，就这儿。”",
-    action: "她退到门外，隔着玻璃看了一眼。伞尖刚好指向站牌。",
+    quote: "“再往那边一点……嗯，就这儿。谢谢。”",
     memory: "阿澄把透明伞靠在玻璃边，从站牌就能看见。"
   },
   ask: {
     label: "为什么不拿走？",
     quote: "“从站牌那边能看见。要是有人回来……就不会走错了。”",
-    action: "她把旧胶带缠回伞柄，再转到灯照得到的一侧。",
     memory: "阿澄把旧胶带缠回新伞的柄上，朝外留在灯下。"
   },
   boundary: {
     label: "放在门后吧，别挡着门。",
-    quote: "“这里从站牌看不见。……没事，我待会儿先从那儿过来。”",
-    action: "她把伞收进门后，出门后又折回来摸了摸门把。",
+    quote: "“好。那我到站牌那儿等。”",
     memory: "阿澄把透明伞放在门后的干地上。从站牌看不见它。"
   }
 };
@@ -3107,7 +3119,20 @@ function renderV7UmbrellaResult(guest, result, option) {
   const scene = dialog.querySelector(".trade-scene");
   if (scene) scene.hidden = true;
   const experience = state.firstNightExperience;
-  const reply = V7_UMBRELLA_REPLIES[experience.umbrellaInteraction];
+  const placement = experience.umbrellaInteraction;
+  const reply = V7_UMBRELLA_REPLIES[placement];
+  if (reply) {
+    const stage = dialog.querySelector(".vn-stage");
+    stage.dataset.v7UmbrellaOutcome = placement;
+    stage.querySelector(".v7-door-outcome")?.remove();
+    const outcome = document.createElement("div");
+    outcome.className = "v7-door-outcome";
+    outcome.dataset.scene = "door";
+    outcome.setAttribute("role", "img");
+    outcome.setAttribute("aria-label", reply.memory);
+    outcome.innerHTML = `<div class="v7-door-outcome-frame">${SceneManager.placedUmbrella(placement)}</div>`;
+    stage.append(outcome);
+  }
   const priceReply = {
     low: "“少收了……我记住了。”",
     high: "“我把硬币都数过了。够。”",
@@ -3115,9 +3140,9 @@ function renderV7UmbrellaResult(guest, result, option) {
   }[option];
   result.innerHTML = `
     <div class="trade-result choice-feedback v7-umbrella-choice" tabindex="-1">
-      ${reply ? `<div class="v7-umbrella-reply" data-reply="${experience.umbrellaInteraction}">
-        <blockquote>${reply.quote}</blockquote><p>${reply.action}</p>
-        <button class="primary-button" type="button" id="trade-continue">送阿澄到门边</button>
+      ${reply ? `<div class="v7-umbrella-reply" data-reply="${placement}">
+        <blockquote>${reply.quote}</blockquote>
+        <button class="primary-button" type="button" id="trade-continue">回柜台</button>
       </div>` : `${priceReply ? `<p>${priceReply}</p>` : ""}<blockquote>“这把伞……能先放在这儿吗？”</blockquote>
         <div class="visitor-choices">${Object.entries(V7_UMBRELLA_REPLIES).map(([key, item]) =>
           `<button type="button" data-v7-umbrella="${key}">${item.label}</button>`).join("")}</div>`}
@@ -3132,13 +3157,15 @@ function renderV7UmbrellaResult(guest, result, option) {
     addMemory(answer.memory);
     logVnChoice(answer.label);
     logVnLine(guest.name, answer.quote, currentNight().place);
-    logVnLine("", answer.action, currentNight().place);
     playSfx("umbrella-touch");
     saveState();
+    renderCustomer();
     renderV7UmbrellaResult(guest, result, option);
   }));
   result.querySelector("#trade-continue")?.addEventListener("click", () => {
-    if (firstNightPhase() === "acheng" && state.pendingFeedback?.guestId === guest.id) acknowledgeFeedback();
+    if (firstNightPhase() !== "acheng" || state.pendingFeedback?.guestId !== guest.id) return;
+    acknowledgeFeedback();
+    document.querySelector("#exploration-root .ex-title")?.focus();
   });
   dialog.querySelector(".vn-dialogue").scrollTop = 0;
   result.querySelector(".choice-feedback").focus({ preventScroll: true });
