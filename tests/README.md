@@ -1,4 +1,17 @@
-# V6 浏览器回归
+# 浏览器回归
+
+## V7 首夜试玩切片
+
+启动 `node tests/serve.cjs` 后，在另一终端执行：
+
+```powershell
+playwright-cli -s=v7-qa open http://127.0.0.1:8765/index.html
+playwright-cli -s=v7-qa run-code --filename tests/v7-slice.browser.js
+```
+
+测试使用隔离的浏览器上下文，验证桌面键盘和两种手机视口触屏。用例也支持以本机 `index.html` 的文件地址为起点。
+
+## 首夜与八夜衔接回归
 
 在仓库目录执行 `node tests/serve.cjs`，保持该终端开启。用另一个终端运行下面的命令。请用专门的浏览器会话，前三项会在该会话中开始一段新旅途。
 

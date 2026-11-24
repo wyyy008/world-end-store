@@ -22,13 +22,14 @@ async (page) => {
   await click("#new-game-button");
   if (await page.locator("#new-game-dialog[open]").count()) await click("#confirm-new-game");
   await consumeStory();
-  await click("#counter-stage [data-v6-register]");
+  const v7 = (await get()).firstNightExperience.rules === 7;
+  await click(v7 ? '[data-scene-action="open-door"]' : "#counter-stage [data-v6-register]");
   await click('[data-first-scan="umbrella"]');
   await page.reload();
   await enter();
   assert(await page.locator(".pos-display strong").textContent() === "¥10", "scan progress did not restore");
   for (const id of ["coffee","bag"]) await click(`[data-first-scan="${id}"]`);
-  await click("#v6-register-record");
+  await click(v7 ? "[data-v7-tender]" : "#v6-register-record");
   await click('[data-first-change="20"]');
   assert(await page.locator(".v6-till-feedback").isVisible(), "wrong change has no inline feedback");
   await click('[data-first-change="30"]');
@@ -38,11 +39,18 @@ async (page) => {
   await page.reload();
   await enter();
   assert((await get()).cash === paid.cash, "reloading repeated sale");
-  assert((await page.locator("#inspect-first-receipt").textContent()).includes("明日 00:17"), "missing future receipt");
-  await click("#inspect-first-receipt");
+  if (v7) {
+    await click("#inspect-first-receipt");
+    assert((await page.locator(".v7-receipt").textContent()).includes("00:17"), "missing future receipt");
+    await click("[data-v7-take-receipt]");
+  } else {
+    assert((await page.locator("#inspect-first-receipt").textContent()).includes("明日 00:17"), "missing future receipt");
+    await click("#inspect-first-receipt");
+  }
   await page.getByRole("button", {name:"接待阿澄", exact:true}).first().click();
-  await click('[data-v6-umbrella="ask"]');
+  if (!v7) await click('[data-v6-umbrella="ask"]');
   await click('[data-trade-price="normal"]');
+  if (v7) await click('[data-v7-umbrella="ask"]');
   const trade = await get();
   await page.reload();
   await enter();

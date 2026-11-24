@@ -72,6 +72,7 @@
   let previousGuest = false;
   let message = "";
   let selectedClues = [];
+  const opening = () => ctx.nightSix?.version === 7 && ctx.nightSix.phase === "opening";
   const reduced = () => document.body.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const roomArt = {
     overview: "store-wide", shelf: "ex-shelf", till: "ex-till",
@@ -215,7 +216,9 @@
     };
     return {
       ...towardNightOne(m, "door", "timetable", "看末班车站牌"),
-      title: "查查末班车", text: "阿澄把伞朝着站牌。也可以从收银台后面进监控室。"
+      title: "查查末班车", text: night.umbrellaPlacement === "boundary"
+        ? "隔着玻璃能看见站牌。也可以从收银台后面进监控室。"
+        : "阿澄把伞朝着站牌。也可以从收银台后面进监控室。"
     };
   }
   function nextAction(m) {
@@ -280,6 +283,14 @@
     if (!ctx) return;
     const node = ctx.root.querySelector(".ex-hint");
     if (!node) return;
+    if (opening()) {
+      const mode = ctx.nightSix.guideMode;
+      const copy = mode === "detailed" ? "点玻璃门的把手，请客人进来。" :
+        mode !== "off" && hintLevel ? "门外有人在等。" : "";
+      node.textContent = copy;
+      node.hidden = !copy;
+      return;
+    }
     if (ctx.nightSix) {
       const hints = ctx.nightSix.phase === "shelf"
         ? ["阿澄走前看了一眼临窗货架。", "查看货架上的雨伞和饭盒。", "在货架点「整理陈列」，分别归位纸盒和雨伞，再确认。"]
@@ -298,7 +309,7 @@
     });
   }
   function tick() {
-    if (ctx.nightSix) return;
+    if (ctx.nightSix && !opening()) return;
     const now = Date.now();
     // Store menus and guest conversations suspend the player's exploration clock.
     if (!document.hidden && !ctx.root.closest("[hidden]") && !document.querySelector("dialog[open]")) elapsed += now - tickAt;
@@ -313,7 +324,11 @@
     if (ctx.nightSix) {
       if (m.scene === "shelf") return [["tidy", "整理陈列", 48, 81], ["label", "饭盒标签", 52, 39]];
       if (m.scene === "door") {
-        const row = [["timetable", "末班车站牌", 32, 38], ["umbrella", "阿澄的伞", 63, 75]];
+        const placement = ctx.nightSix.umbrellaPlacement;
+        const row = [
+          ["timetable", "末班车站牌", 32, 38],
+          ["umbrella", "阿澄的伞", placement ? (placement === "boundary" ? 28 : 21) : 63, 75]
+        ];
         if (ctx.nightSix.pair && !ctx.revisit) row.push(["continue", "玻璃门", 61, 41]);
         return row;
       }
@@ -379,7 +394,11 @@
         body = "「小满，明天吃。」笔画干了，标签却和新贴的一样平整。";
       } else if (p === "umbrella") {
         title = "门边的透明雨伞";
-        body = "伞尖朝向站牌。阿澄特意让它立在玻璃旁，从外面看也认得出来。";
+        body = {
+          ask: "靠玻璃的伞柄上缠着旧胶带。新伞上只有这小块东西已经用旧了。",
+          boundary: "伞收在门后的干地上。玻璃外只看得见门框。",
+          leave: "伞尖正朝着站牌。阿澄在门外停过的地方还能看见水印。"
+        }[night.umbrellaPlacement] || "伞尖朝向站牌。阿澄特意让它立在玻璃旁，从外面看也认得出来。";
       }
       if (title) return `<section class="ex-detail" aria-labelledby="ex-detail-title"><header><h3 id="ex-detail-title" tabindex="-1">${title}</h3>${btn("detail-close", "收起")}</header><p>${body}</p>
         ${message ? `<p class="ex-detail-feedback" role="status">${message}</p>` : ""}
@@ -480,7 +499,45 @@
   }
   function itemLine(title, text) { return `<span class="ex-evidence-line"><b>${title}</b>　${text}</span>`; }
 
+  function drawOpening() {
+    const {root, nightSix: night} = ctx;
+    const restoreFocus = root.contains(document.activeElement);
+    const door = btn("open-door", '<span class="ex-pin" aria-hidden="true"></span><span class="ex-hotspot-label">开门</span>',
+      'class="ex-hotspot is-current" style="left:59.5%;top:46.6%"');
+    root.innerHTML = `<div class="ex-shell" data-night-six="true" data-night-version="7" data-phase="opening" data-scene="overview" data-guide-mode="${night.guideMode}">
+      <header class="ex-header"><h2 class="ex-title">雾港便利店</h2></header>
+      <div class="ex-main">
+        <div class="ex-stage">
+          <div class="ex-art" aria-hidden="true"></div>
+          <div class="ex-effects" aria-hidden="true"></div>
+          <div class="ex-opening-lights" aria-hidden="true"></div>
+          <div class="ex-opening-visitor" aria-hidden="true"><span class="ex-opening-visitor-shape"></span></div>
+          <time class="ex-opening-clock" datetime="22:40">${night.clock || "22:40"}</time>
+          ${door}
+        </div>
+        <div class="ex-opening-words">
+          <span class="ex-opening-speaker">门外的男人</span>
+          <blockquote>老板，又营业了？</blockquote>
+          <em>……又？</em>
+        </div>
+        <p class="ex-hint" aria-live="polite" hidden></p>
+      </div>
+    </div>`;
+    updateHint();
+    if (restoreFocus) root.querySelector('[data-scene-action="open-door"]').focus({preventScroll: true});
+  }
+
+  function leftUmbrella(scene, night) {
+    const placement = night?.version === 7 ? night.umbrellaPlacement : null;
+    if (!["leave", "ask", "boundary"].includes(placement) || !["overview", "door"].includes(scene)) return "";
+    return `<div class="ex-left-umbrella" data-placement="${placement}" aria-hidden="true">
+      <span class="ex-left-umbrella-sleeve"></span><span class="ex-left-umbrella-handle"></span>
+      ${placement === "ask" ? '<span class="ex-left-umbrella-tape"></span>' : ""}
+    </div>`;
+  }
+
   function draw(focus) {
+    if (opening()) { drawOpening(); return; }
     const m = ctx.model;
     const root = ctx.root;
     const active = root.contains(document.activeElement) ? document.activeElement.dataset.sceneAction : null;
@@ -502,12 +559,13 @@
       ["收好小票", "核对汽水", m.receipt],
       ["记下工牌", "查看录像", m.solved]
     ];
-    root.innerHTML = `<div class="ex-shell" data-scene="${m.scene}" data-night-six="${Boolean(night)}" data-anomaly="${m.scene === "shelf" && m.shelfChanged}" data-soda="${m.soda}" data-receipt="${m.receipt}" data-frame="${m.frame}">
+    root.innerHTML = `<div class="ex-shell" data-scene="${m.scene}" data-night-six="${Boolean(night)}" data-night-version="${night?.version ?? ""}" data-anomaly="${m.scene === "shelf" && m.shelfChanged}" data-soda="${m.soda}" data-receipt="${m.receipt}" data-frame="${m.frame}">
       <header class="ex-header"><div><small class="ex-kicker">十一月八日 · 夜班</small><h2 class="ex-title" tabindex="-1">${room.title}</h2></div>
       <nav class="ex-tools" aria-label="调查记录">${night ? "" : btn("bag", "背包", selected(m.panel === "bag"))}${btn("book", night ? "记忆册" : "线索册", selected(m.panel === "book"))}${ctx.revisit ? btn("continue", "回到值班") : ""}</nav></header>
       <div class="ex-layout">
         <div class="ex-main">
           <div class="ex-stage"><div class="ex-art" aria-hidden="true"></div><div class="ex-effects" aria-hidden="true"></div><div class="ex-prop" aria-hidden="true"></div>
+            ${leftUmbrella(m.scene, night)}
             ${night && m.scene === "cctv" && m.panel === "recorder" && night.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
           <div class="ex-footer">${room.parent ? btn("back", "‹ 返回" + rooms[room.parent].title, 'class="ex-back"') : ""}<span class="ex-caption">${caption}</span></div>
           ${detail(m)}
@@ -625,6 +683,10 @@
     if (!trigger || !ctx.root.contains(trigger) || trigger.disabled || busy) return;
     const action = trigger.dataset.sceneAction;
     const m = ctx.model;
+    if (opening()) {
+      if (action === "open-door") ctx.nightSix.onOpenDoor();
+      return;
+    }
     if (ctx.nightSix) {
       const night = ctx.nightSix;
       if (action === "hint") { hintLevel = (hintLevel + 1) % 4; draw(); return; }

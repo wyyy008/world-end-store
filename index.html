@@ -11,18 +11,20 @@
     <meta property="og:image" content="https://wyyy008.github.io/world-end-store/assets/scenes/road-wide.jpg">
     <title>世界尽头的便利店 · 第一夜</title>
     <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml">
-    <link rel="preload" href="assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=6.0.2">
-    <link rel="stylesheet" href="exploration.css?v=6.0.2">
-    <link rel="stylesheet" href="chapter-transition.css?v=6.0.2">
+    <script>
+      if (location.protocol === "file:") document.documentElement.classList.add("local-files");
+    </script>
+    <link rel="stylesheet" href="styles.css?v=7.0.0">
+    <link rel="stylesheet" href="exploration.css?v=7.0.0">
+    <link rel="stylesheet" href="chapter-transition.css?v=7.0.0">
+    <link rel="stylesheet" href="v7.css?v=7.0.0">
     <link rel="stylesheet" href="opening.css?v=4.4">
-    <script src="content.js?v=6.0.2" defer></script>
-    <script src="audio.js?v=6.0.2" defer></script>
-    <script src="scene-manager.js?v=6.0.2" defer></script>
-    <script src="chapter-transition.js?v=6.0.2" defer></script>
+    <script src="content.js?v=7.0.0" defer></script>
+    <script src="audio.js?v=7.0.0" defer></script>
+    <script src="scene-manager.js?v=7.0.0" defer></script>
+    <script src="chapter-transition.js?v=7.0.0" defer></script>
     <script src="chapter-replay.js?v=6.0" defer></script>
-    <script src="game.js?v=6.0.2" defer></script>
+    <script src="game.js?v=7.0.0" defer></script>
     <script src="save-tools.js?v=6.0" defer></script>
     <script src="opening.js?v=4.1" defer></script>
   </head>
@@ -178,6 +180,13 @@
 
       <div class="frame-main">
         <header class="topbar">
+          <div class="v7-topbar" hidden>
+            <div><strong>雾港便利店</strong> <time id="v7-clock">22:40</time></div>
+            <div class="v7-topbar-tools">
+              <button id="v7-open-memory" type="button">记忆册</button>
+              <button id="v7-open-settings" type="button">设置</button>
+            </div>
+          </div>
           <button class="mobile-menu-button" id="open-nav" type="button" aria-label="打开菜单">
             <span></span><span></span><span></span>
           </button>
@@ -332,7 +341,7 @@
         </div>
         <div class="vn-dialogue" id="vn-dialogue">
           <div class="vn-dialogue-head">
-            <strong id="vn-speaker">旁白</strong>
+            <strong id="vn-speaker" hidden></strong>
             <span id="vn-hint">点击或按空格继续</span>
           </div>
           <p class="vn-text" id="vn-text"></p>
@@ -374,7 +383,7 @@
         </div>
         <div class="vn-dialogue" id="finale-dialogue">
           <div class="vn-dialogue-head">
-            <strong id="finale-speaker">旁白</strong>
+            <strong id="finale-speaker" hidden></strong>
             <span id="finale-hint">点击继续</span>
           </div>
           <p class="vn-text" id="finale-text"></p>
@@ -538,6 +547,14 @@
             <small>关闭人物呼吸、登场和选择反馈的移动动画</small>
           </span>
           <input id="setting-reduced-motion" type="checkbox">
+        </label>
+        <label class="setting-row" for="setting-guide-mode">
+          <span><strong>首夜引导</strong><small>可随时更改</small></span>
+          <select id="setting-guide-mode">
+            <option value="natural">自然引导</option>
+            <option value="off">关闭主动引导</option>
+            <option value="detailed">详细教学</option>
+          </select>
         </label>
         <div class="setting-row setting-row-speed">
           <span>
