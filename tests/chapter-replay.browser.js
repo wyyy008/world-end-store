@@ -42,9 +42,13 @@ async (page) => {
   await click("#inspect-first-receipt");
   if (v7) await click("[data-v7-take-receipt]");
   await page.getByRole("button", {name:"接待阿澄", exact:true}).first().click();
-  if (!v7) await click('[data-v6-umbrella="leave"]');
-  await click('[data-trade-price="gift"]');
-  if (v7) await click('[data-v7-umbrella="leave"]');
+  if (v7) {
+    await click("[data-v7-scan-umbrella]");
+    await click('[data-v7-umbrella-deal="hold"]');
+  } else {
+    await click('[data-v6-umbrella="leave"]');
+    await click('[data-trade-price="gift"]');
+  }
   await click("#trade-continue");
   await story();
   await scene("go-shelf"); await scene("tidy"); await scene("sort-umbrella"); await scene("sort-lunchbox"); await scene("commit-tidy");
@@ -65,6 +69,7 @@ async (page) => {
     return JSON.parse(localStorage.getItem(key+"-fork-"+dir.active));
   });
   assert(fork.firstNightExperience.decision === "verify" && fork.nightIndex === 0, "fork did not preserve changed decision");
+  if (v7) assert(fork.firstNightExperience.umbrellaDeal === "hold", "fork did not preserve the held umbrella");
   assert(await original() === base, "fork overwrote original");
   return {originalNight:2, forkNight:1, decision:fork.firstNightExperience.decision, originalUnchanged:true};
 }

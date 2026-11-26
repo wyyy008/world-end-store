@@ -400,6 +400,10 @@
           boundary: "伞收在门后的干地上。玻璃外只看得见门框。",
           leave: "伞尖正朝着站牌。阿澄在门外停过的地方还能看见水印。"
         }[night.umbrellaPlacement] || "伞尖朝向站牌。阿澄特意让它立在玻璃旁，从外面看也认得出来。";
+        if (night.umbrellaVerified) {
+          const location = night.umbrellaPlacement === "boundary" ? "伞留在门后的干地上。" : "伞靠在玻璃边。";
+          body = location + "伞柄里侧还能看见两道旧白胶。";
+        }
       }
       if (title) return `<section class="ex-detail" aria-labelledby="ex-detail-title"><header><h3 id="ex-detail-title" tabindex="-1">${title}</h3>${btn("detail-close", "收起")}</header><p>${body}</p>
         ${message ? `<p class="ex-detail-feedback" role="status">${message}</p>` : ""}
@@ -528,10 +532,10 @@
     if (restoreFocus) root.querySelector('[data-scene-action="open-door"]').focus({preventScroll: true});
   }
 
-  function placedUmbrella(placement) {
+  function placedUmbrella(placement, taped = placement === "ask") {
     if (!["leave", "ask", "boundary"].includes(placement)) return "";
     return `<div class="ex-left-umbrella" data-placement="${placement}" aria-hidden="true">
-      ${placement === "ask" ? '<span class="ex-left-umbrella-tape"></span>' : ""}
+      ${taped ? '<span class="ex-left-umbrella-tape"></span>' : ""}
     </div>`;
   }
 
@@ -564,7 +568,7 @@
       <div class="ex-layout">
         <div class="ex-main">
           <div class="ex-stage"><div class="ex-art" aria-hidden="true"></div><div class="ex-effects" aria-hidden="true"></div><div class="ex-prop" aria-hidden="true"></div>
-            ${night?.version === 7 && ["overview", "door"].includes(m.scene) ? placedUmbrella(night.umbrellaPlacement) : ""}
+            ${night?.version === 7 && ["overview", "door"].includes(m.scene) ? placedUmbrella(night.umbrellaPlacement, night.umbrellaVerified || night.umbrellaPlacement === "ask") : ""}
             ${night && m.scene === "cctv" && m.panel === "recorder" && night.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
           <div class="ex-footer">${room.parent ? btn("back", "‹ 返回" + rooms[room.parent].title, 'class="ex-back"') : ""}<span class="ex-caption">${caption}</span></div>
           ${detail(m)}

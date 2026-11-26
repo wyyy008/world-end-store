@@ -7,11 +7,13 @@ async (sourcePage) => {
   const browser = sourcePage.context().browser();
   const saveKey = "world-end-store-chapter-one-v6";
 
-  async function play(choice, viewport, touch) {
+  async function play(deal, viewport, touch) {
+    const choice = { claim: "ask", normal: "leave", hold: "boundary" }[deal];
     const context = await browser.newContext({
       viewport,
       isMobile: touch,
       hasTouch: touch,
+      offline: appUrl.protocol === "file:",
       reducedMotion: "reduce"
     });
     const page = await context.newPage();
@@ -30,6 +32,9 @@ async (sourcePage) => {
     const tender = page.locator("[data-v7-tender]");
     const scan = id => page.locator('[data-first-scan="' + id + '"]');
     const change = amount => page.locator('[data-first-change="' + amount + '"]');
+    const umbrellaScan = page.locator("[data-v7-scan-umbrella]");
+    const umbrellaRegister = page.locator("#trade-body .v7-umbrella-register-display");
+    const umbrellaDecision = id => page.locator('[data-v7-umbrella-deal="' + id + '"]');
 
     async function noOverflow(step) {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -52,6 +57,10 @@ async (sourcePage) => {
       await page.locator("#setting-guide-mode").selectOption(mode);
       await activate(page.locator('[data-close="settings-dialog"]').last());
       assert(await guidance.getAttribute("data-guide-mode") === mode, "guide mode did not update: " + mode);
+    }
+
+    async function openUmbrellaCheckout() {
+      if (!await page.locator("#trade-dialog").isVisible()) await click("#customer-actions button");
     }
 
     try {
@@ -166,29 +175,67 @@ async (sourcePage) => {
         "filing the receipt did not unlock the clue");
       assert(economy(filed) === economy(paid), "inspecting the receipt cost resources");
       await activate(witness());
-      assert(!await page.locator("[data-v7-umbrella]").first().isVisible(), "阿澄 reacted to an umbrella before buying it");
-      await click('[data-trade-price="normal"]');
-      const umbrellaOption = page.locator('[data-v7-umbrella="' + choice + '"]');
-      await umbrellaOption.waitFor();
-      if (choice === "leave") {
+      assert(!await umbrellaDecision("normal").isVisible(), "the umbrella could be sold before scanning it");
+      assert(!await umbrellaDecision("claim").isVisible(), "unverified umbrella could be claimed");
+      await activate(umbrellaScan);
+      await umbrellaDecision("normal").waitFor();
+      assert(/寄存\s*·\s*00:17\s*·\s*未领取/.test(await umbrellaRegister.innerText()),
+        "the scanner did not reveal the unclaimed 00:17 deposit record");
+      const scannedUmbrella = await save();
+      assert(scannedUmbrella.firstNightExperience.umbrellaCheckout === "scanned" && economy(scannedUmbrella) === economy(filed),
+        "scanning the umbrella did not save a draft or changed the till");
+      assert(!await umbrellaDecision("claim").isVisible(), "scanning alone unlocked the claim");
+
+      if (deal === "claim") {
+        await reloadAndContinue();
+        await openUmbrellaCheckout();
+        assert(await umbrellaDecision("normal").isVisible() && !await umbrellaDecision("claim").isVisible(),
+          "the unverified deposit was lost or confirmed on refresh");
+      } else if (deal === "normal") {
         await click('[data-close="trade-dialog"]');
-        await activate(page.getByRole("button", { name: "听阿澄说完", exact: true }));
-        await umbrellaOption.waitFor();
+        await openUmbrellaCheckout();
+        assert(await umbrellaDecision("normal").isVisible(), "closing the dialogue discarded the scanned umbrella");
       }
-      assert(await page.locator("[data-v7-umbrella]").count() === 3, "the post-sale conversation does not have three choices");
+      if (deal !== "normal") {
+        await click("[data-v7-verify-umbrella]");
+        await umbrellaDecision("claim").waitFor();
+        assert(await page.locator(".v7-umbrella-proof").isVisible(), "verification did not show the taped-handle evidence");
+        const verifiedUmbrella = await save();
+        assert(verifiedUmbrella.firstNightExperience.umbrellaCheckout === "verified" &&
+          verifiedUmbrella.firstNightExperience.clues.includes("umbrella"), "the taped-handle evidence did not persist");
+        assert(economy(verifiedUmbrella) === economy(filed) && !verifiedUmbrella.served["acheng-1"],
+          "verification was treated as the deal");
+        if (deal === "claim") {
+          await reloadAndContinue();
+          await openUmbrellaCheckout();
+          assert(await umbrellaDecision("claim").isVisible(), "the verified claim was lost on refresh");
+        }
+      }
+      await noOverflow("umbrella register");
       const beforeReply = await save();
-      await activate(umbrellaOption);
+      if (touch) await activate(umbrellaDecision(deal));
+      else await umbrellaDecision(deal).dblclick();
       const reply = page.locator('.v7-umbrella-reply[data-reply="' + choice + '"]');
       const reaction = await reply.innerText();
       const outcome = page.locator(`.v7-door-outcome [data-placement="${choice}"]`);
       assert(await outcome.isVisible(), "the chosen umbrella placement did not appear in the doorway");
-      if (choice === "ask") assert(await outcome.locator(".ex-left-umbrella-tape").isVisible(), "the dialogue cut did not show the taped handle");
+      assert(await outcome.locator(".ex-left-umbrella-tape").isVisible() === (deal !== "normal"),
+        "the dialogue cut did not preserve the verified handle detail");
       const afterReply = await save();
-      assert(afterReply.firstNightExperience.umbrellaInteraction === choice, "阿澄's response did not persist");
-      assert(afterReply.memories.length === beforeReply.memories.length + 1, "the umbrella response was missing from the memory book");
-      assert(afterReply.firstNightExperience.clues.includes("umbrella") === (choice === "ask"),
-        "the umbrella clue did not reflect the selected response");
-      assert(economy(afterReply) === economy(beforeReply), "responding to 阿澄 changed the sale");
+      assert(afterReply.firstNightExperience.umbrellaDeal === deal && afterReply.firstNightExperience.umbrellaInteraction === choice,
+        "阿澄's deal and placement did not persist");
+      assert(afterReply.memories.length > beforeReply.memories.length, "the umbrella outcome was missing from the memory book");
+      assert(afterReply.firstNightExperience.clues.includes("umbrella") === (deal !== "normal"),
+        "the umbrella clue did not reflect whether the handle was verified");
+      const amount = deal === "normal" ? 10 : 0;
+      const record = afterReply.transactions.at(-1);
+      assert(afterReply.served["acheng-1"] && afterReply.cash === filed.cash + amount &&
+        afterReply.stock.umbrella === filed.stock.umbrella - 1 && afterReply.time === filed.time - 1 &&
+        afterReply.transactions.length === filed.transactions.length + 1 && record.amount === amount,
+        "the umbrella deal did not settle exactly once with the expected cash, stock and action cost");
+      const receiptLabel = { claim: "凭标记领回", hold: "留存未领", normal: "售出" }[deal];
+      assert(record.label.endsWith(receiptLabel), "the receipt does not distinguish the three umbrella outcomes");
+      if (deal === "hold") assert(!afterReply.flags.doorUmbrella, "the held umbrella was offered as a customer keepsake");
       if (choice === "ask") {
         await reloadAndContinue();
         await page.locator("#trade-continue").waitFor();
@@ -210,21 +257,22 @@ async (sourcePage) => {
           "focus did not move to the shop after leaving the dialogue");
       }
       assert((await save()).firstNightExperience.phase === "shelf", "the conversation did not return to exploration");
-      if (choice === "ask") assert(await umbrella.locator(".ex-left-umbrella-tape").isVisible(), "asking did not expose the taped handle");
+      assert(await umbrella.locator(".ex-left-umbrella-tape").isVisible() === (deal !== "normal"),
+        "exploration did not preserve the verified handle detail");
       assert(await page.locator('[data-scene-action="go-shelf"]').first().isVisible(), "legacy shelf exploration is not reachable");
       await noNarrator();
       await noOverflow("exploration handoff");
       assert(errors.length === 0, "uncaught browser errors: " + errors.join(", "));
-      return { choice, viewport, touch, reaction };
+      return { deal, choice, viewport, touch, reaction };
     } finally {
       await context.close();
     }
   }
 
-  const desktop = await play("ask", { width: 1366, height: 768 }, false);
-  const mobile = await play("leave", { width: 390, height: 844 }, true);
-  const compact = await play("boundary", { width: 320, height: 640 }, true);
+  const desktop = await play("claim", { width: 1366, height: 768 }, false);
+  const mobile = await play("normal", { width: 390, height: 844 }, true);
+  const compact = await play("hold", { width: 320, height: 640 }, true);
   const results = [desktop, mobile, compact];
   assert(new Set(results.map(result => result.reaction)).size === 3, "阿澄's three response texts are identical");
-  return results.map(({ choice, viewport, touch }) => ({ choice, viewport, touch, handoff: "shelf" }));
+  return results.map(({ deal, choice, viewport, touch }) => ({ deal, choice, viewport, touch, handoff: "shelf" }));
 }

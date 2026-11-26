@@ -497,6 +497,187 @@
 .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-dialogue-meta .text-button { min-width: 44px; min-height: 44px; }
 .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .dialog-close { background: #1a2226e8; color: var(--v7-paper); }
 
+/* The second sale reuses the physical umbrella and the register display. */
+.v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-stage[data-v7-umbrella-checkout][data-art="store"] {
+  min-height: 0;
+  background-position: center 74%;
+}
+
+.v7-umbrella-scan {
+  position: absolute;
+  z-index: 5;
+  bottom: clamp(5px, 2%, 20px);
+  left: 25%;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 44px;
+  min-height: 44px;
+  width: clamp(100px, 14vw, 195px);
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 4px 4px 6px;
+  background: transparent;
+  color: #f5e9d7;
+  font: 600 clamp(12px, 1.15vw, 15px)/1.4 var(--font);
+  text-shadow: 0 1px 2px #23170f;
+}
+
+.v7-umbrella-scan::before {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2572 / 1077;
+  background: url("assets/scenes/first-sale-wide.jpg") 21.015% 93.55% / 388.8% auto no-repeat;
+  clip-path: var(--v7-umbrella-outline);
+  content: "";
+}
+
+.v7-umbrella-scanned {
+  bottom: 0;
+  left: 17%;
+  width: clamp(84px, 12vw, 170px);
+  pointer-events: none;
+}
+
+.v7-umbrella-scan span {
+  padding: 2px 6px;
+  border: 1px solid #e6b88270;
+  border-radius: 2px;
+  background: #1c1e1be8;
+  text-shadow: none;
+}
+
+.v7-umbrella-scan:focus-visible,
+.v7-umbrella-register button:focus-visible {
+  outline: 2px solid #ffdaa1;
+  outline-offset: 2px;
+}
+
+.v7-umbrella-scan:active:not(:disabled) {
+  border-color: #e6b882a8;
+  background: #e9bc7728;
+}
+
+.v7-umbrella-register {
+  display: grid;
+  flex: none;
+  gap: 9px;
+  width: min(100%, 46rem);
+  min-width: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  color: var(--v7-paper);
+  font-size: clamp(14px, 1.2vw, 16px);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.v7-umbrella-register :is(p, blockquote) { margin: 0; }
+.v7-umbrella-register > blockquote { padding-inline-start: 10px; border-inline-start: 2px solid #c79b6b; }
+
+.v7-umbrella-register-display {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 8px;
+  min-width: 0;
+  border: 1px solid #56655a;
+  border-radius: 3px;
+  padding: 8px 11px;
+  background: #1a2b27;
+  color: #dcf0d9;
+}
+
+.v7-umbrella-register-display strong {
+  color: #eff5e6;
+  font-family: ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.v7-deposit-record { grid-column: 1 / -1; color: #e9cda7; font-size: 13px; }
+
+.v7-umbrella-proof {
+  display: grid;
+  gap: 5px;
+  border-inline-start: 2px solid #c79b6b;
+  padding-inline-start: 10px;
+  color: #eee5d6;
+}
+
+.v7-umbrella-proof:has(.v7-umbrella-proof-visual) {
+  grid-template-columns: clamp(76px, 19vw, 126px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+}
+.v7-umbrella-proof-visual {
+  position: relative;
+  aspect-ratio: 165 / 102;
+  border: 1px solid #a48c70;
+  border-radius: 2px;
+  background: #332c25 url("assets/scenes/first-sale-wide.jpg") 16.4% 93.9% / 1013% auto no-repeat;
+}
+
+.v7-umbrella-proof-visual i {
+  position: absolute;
+  top: 25%;
+  left: 46%;
+  width: 6%;
+  height: 16%;
+  transform: rotate(-18deg);
+  border-radius: 1px;
+  background: linear-gradient(96deg, #c2b6a4, #ede3cb 50%, #a69885);
+}
+
+.v7-umbrella-proof-visual i + i { top: 20%; left: 55%; }
+
+.v7-umbrella-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.v7-umbrella-register button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #91816b;
+  border-radius: 3px;
+  padding: 6px 10px;
+  background: #262b29;
+  color: #f7ebd8;
+  cursor: pointer;
+  font: 600 14px/1.3 var(--font);
+}
+
+.v7-umbrella-actions button { flex: 1 1 132px; }
+.v7-umbrella-register [data-v7-verify-umbrella] { background: #343128; }
+.v7-umbrella-register button:active:not(:disabled) { border-color: #ffdaa1; background: #43392c; }
+.v7-umbrella-register button:disabled { opacity: .55; cursor: default; }
+
+@media (hover: hover) and (pointer: fine) {
+  .v7-umbrella-scan:hover:not(:disabled),
+  .v7-umbrella-register button:hover:not(:disabled) {
+    border-color: #e6b882;
+    background: #e9bc7724;
+  }
+}
+
+@media (max-width: 600px) {
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog.is-vn .vn-shell:has(.v7-umbrella-register-display) {
+    grid-template-rows: minmax(150px, 34dvh) minmax(0, 1fr);
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .vn-shell:has(.v7-umbrella-register) .vn-dialogue {
+    min-height: 0;
+    overscroll-behavior: contain;
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-stage[data-v7-umbrella-checkout][data-art="store"] {
+    background-position: 44% 74%;
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-stage:has(.v7-umbrella-scanned) .portrait-frame.vn-portrait {
+    height: min(29dvh, 248px);
+  }
+  .v7-umbrella-scan { bottom: 5%; left: 6%; }
+  .v7-umbrella-scanned { left: 3%; }
+}
+
 .v7-umbrella-choice {
   display: grid;
   gap: 6px;

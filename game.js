@@ -12,6 +12,23 @@ const DEFAULT_SETTINGS = {
   textSpeed: "normal",
   guideMode: "natural"
 };
+const V7_UMBRELLA_DEALS = {
+  normal: {
+    placement: "leave", label: "按标价卖出", receipt: "透明雨伞 · 售出",
+    quote: "“十块。先靠在玻璃边吧，从站牌那边认得出来。”",
+    memory: "阿澄付了十元，把伞靠在玻璃边。收银机里的寄存记录还亮着。"
+  },
+  hold: {
+    placement: "boundary", label: "留在寄存处", amount: 0, receipt: "透明雨伞 · 留存未领",
+    quote: "“那你先收着。要是有人来问，麻烦告诉她我在站牌那儿。”",
+    memory: "你把还没领走的伞收在门后。阿澄没付钱，独自走向站牌。"
+  },
+  claim: {
+    placement: "ask", label: "按寄存交还", amount: 0, receipt: "透明雨伞 · 凭标记领回",
+    quote: "“是它。两圈都是我缠的……我不拿走。能让它在玻璃边再待一会儿吗？”",
+    memory: "阿澄认出了伞柄上的两道白胶。你按寄存把伞交给她，她把它靠回玻璃边。"
+  }
+};
 const SHIFT_LENGTH = CONTENT.shiftLength;
 const products = CONTENT.products;
 const fallbackShelf = ["umbrella", "coffee", "lunchbox"];
@@ -291,6 +308,8 @@ function createInitialState() {
       receiptRead: false,
       registerOpen: false,
       registerAnomalySeen: false,
+      umbrellaCheckout: null,
+      umbrellaDeal: null,
       umbrellaInteraction: null,
       combinedClues: null,
       phase: "sale",
@@ -379,6 +398,8 @@ function normalizeSavedState(saved) {
       receiptRead: experience.receiptRead === true,
       registerOpen: experience.registerOpen === true,
       registerAnomalySeen: experience.registerAnomalySeen === true,
+      umbrellaCheckout: ["scanned", "verified"].includes(experience.umbrellaCheckout) ? experience.umbrellaCheckout : null,
+      umbrellaDeal: Object.hasOwn(V7_UMBRELLA_DEALS, experience.umbrellaDeal) ? experience.umbrellaDeal : null,
       umbrellaInteraction: ["ask", "leave", "boundary"].includes(experience.umbrellaInteraction) ? experience.umbrellaInteraction : null,
       combinedClues: null,
       phase: experience.phase,
@@ -393,7 +414,12 @@ function normalizeSavedState(saved) {
     const first = normalized.firstNightExperience;
     if (saved.version === 7 && (first.rules !== 7 ||
         (experience.tenderReceived !== undefined && typeof experience.tenderReceived !== "boolean") ||
-        (experience.receiptRead !== undefined && typeof experience.receiptRead !== "boolean"))) return null;
+        (experience.receiptRead !== undefined && typeof experience.receiptRead !== "boolean") ||
+        (experience.umbrellaCheckout != null && !first.umbrellaCheckout) ||
+        (experience.umbrellaDeal != null && !first.umbrellaDeal))) return null;
+    if (first.umbrellaDeal && (first.rules !== 7 || !first.umbrellaCheckout ||
+        first.umbrellaInteraction !== V7_UMBRELLA_DEALS[first.umbrellaDeal].placement ||
+        (first.umbrellaDeal === "claim" && first.umbrellaCheckout !== "verified"))) return null;
     if (first.rules >= 6) {
       const pair = experience.combinedClues;
       if (typeof pair === "string" && /^(camera\+receipt|camera\+timetable|receipt\+timetable)$/.test(pair) &&
@@ -428,7 +454,9 @@ function normalizeSavedState(saved) {
         !safeKey(feedback.guestId) || !safeKey(feedback.option) || normalized.served[feedback.guestId] !== true) return null;
     const guest = night.cast.find((item) => item.id === feedback.guestId);
     if (!guest || guest.mode !== feedback.kind) return null;
-    if (feedback.kind === "purchase" && (!["gift", "low", "normal", "high"].includes(feedback.option) ||
+    const umbrellaFeedback = guest.id === "acheng-1" && normalized.firstNightExperience.rules === 7
+      && normalized.firstNightExperience.umbrellaDeal === feedback.option;
+    if (feedback.kind === "purchase" && !umbrellaFeedback && (!["gift", "low", "normal", "high"].includes(feedback.option) ||
         (feedback.option !== "gift" && !Number.isFinite(guest.prices?.[feedback.option])))) return null;
     if (feedback.kind === "special" && !guest.choices?.some((choice) => choice.id === feedback.option)) return null;
     if (feedback.kind === "quick" && feedback.option !== "normal" &&
@@ -1161,6 +1189,7 @@ function renderExploration() {
       }, pairs: CLUE_PAIRS,
       time: state.time, clock: clockLabel(), onOpenDoor: openFirstCustomerDoor,
       umbrellaPlacement: v7FirstNight() ? state.firstNightExperience.umbrellaInteraction : null,
+      umbrellaVerified: v7FirstNight() && state.firstNightExperience.umbrellaCheckout === "verified",
       onTidy() {
         if (firstNightPhase() !== "shelf") return;
         if (!state.flags.featuredLunchbox) {
@@ -2375,7 +2404,8 @@ function renderCustomer() {
     const line = document.createElement("p");
     line.className = "customer-line";
     if (finishingUmbrella) {
-      line.textContent = V7_UMBRELLA_REPLIES[state.firstNightExperience.umbrellaInteraction]?.quote
+      const { umbrellaDeal, umbrellaInteraction } = state.firstNightExperience;
+      line.textContent = V7_UMBRELLA_DEALS[umbrellaDeal]?.quote || V7_UMBRELLA_REPLIES[umbrellaInteraction]?.quote
         || "“这把伞……能先放在这儿吗？”";
     } else {
       line.textContent = achengVisit ? "“老板，透明的那把多少钱？”" : guestLine(guest);
@@ -2921,10 +2951,15 @@ function openTradeDialog(guest) {
   const body = document.querySelector("#trade-body");
   title.textContent = `柜台前：${guest.name}`;
 
+  if (v7FirstNight() && guest.id === "acheng-1") {
+    renderV7UmbrellaCheckout(guest, dialog);
+    openDialog(dialog);
+    return;
+  }
+
   const normalPrice = guest.prices.normal;
-  const v7Umbrella = v7FirstNight() && guest.id === "acheng-1";
-  const nightOneUmbrella = usesFirstNightScenes() && !v7Umbrella && guest.id === "acheng-1";
-  const sceneLines = v7Umbrella ? ["“透明的那把。十块，对吧？”"] : guest.scene;
+  const nightOneUmbrella = usesFirstNightScenes() && guest.id === "acheng-1";
+  const sceneLines = guest.scene;
   const premium = usesFirstNightScenes() ? guest.v6Premium : null;
   const umbrellaReply = {
     ask: "她捏着伞带，没马上接话。“我妈眼睛不好。以前在站牌那儿接我，她只认这把透亮的伞。……靠那边一点，灯照得见。”",
@@ -2991,6 +3026,68 @@ function openTradeDialog(guest) {
   openDialog(dialog);
 }
 
+const V7_UMBRELLA_ARRIVAL = "“柜台那把多少钱？我就要那把。”";
+const V7_UMBRELLA_VERIFICATION = "“伞柄里侧有两道白胶。我自己缠的。你翻过来看看。”";
+
+function renderV7UmbrellaCheckout(guest, dialog) {
+  const body = dialog.querySelector("#trade-body");
+  const experience = state.firstNightExperience;
+  const scanned = Boolean(experience.umbrellaCheckout);
+  const verified = experience.umbrellaCheckout === "verified";
+  const price = guest.prices.normal;
+  body.innerHTML = guestVnShell(guest, `
+    <div class="v7-umbrella-register">
+      ${!scanned ? `<blockquote>${V7_UMBRELLA_ARRIVAL}</blockquote>` : `
+        <div class="v7-umbrella-register-display" tabindex="-1">
+          <span>透明雨伞</span><strong>¥${price}</strong>
+          <span class="v7-deposit-record">寄存 · 00:17 · 未领取</span>
+        </div>
+        ${verified ? `<div class="v7-umbrella-proof" tabindex="-1">
+          <span class="v7-umbrella-proof-visual" role="img" aria-label="伞柄上的两道白胶"><i></i><i></i></span>
+          <blockquote>${V7_UMBRELLA_VERIFICATION}</blockquote>
+        </div>` : ""}
+        <div class="v7-umbrella-actions">
+          <button type="button" data-v7-umbrella-deal="normal">按标价卖出 · ¥${price}</button>
+          <button type="button" data-v7-umbrella-deal="hold">留在寄存处</button>
+          ${verified ? '<button type="button" data-v7-umbrella-deal="claim">按寄存交还 · ¥0</button>' :
+            '<button type="button" data-v7-verify-umbrella>问她认不认得这把伞</button>'}
+        </div>`}
+    </div>
+    <div id="trade-result"></div>`);
+  dialog.classList.add("is-vn");
+  body.querySelector(".vn-object")?.remove();
+  const stage = body.querySelector(".vn-stage");
+  stage.dataset.v7UmbrellaCheckout = experience.umbrellaCheckout ?? "ready";
+  stage.insertAdjacentHTML("beforeend", scanned
+    ? '<div class="v7-umbrella-scan v7-umbrella-scanned" aria-hidden="true"></div>'
+    : '<button type="button" class="v7-umbrella-scan" data-v7-scan-umbrella><span>扫透明雨伞</span></button>');
+  body.querySelector("[data-vn-history]")?.addEventListener("click", openHistoryDialog);
+  stage.querySelector("[data-v7-scan-umbrella]")?.addEventListener("click", () => {
+    if (firstNightPhase() !== "acheng" || state.stage !== guest.id || experience.umbrellaCheckout) return;
+    experience.umbrellaCheckout = "scanned";
+    logVnLine(guest.name, V7_UMBRELLA_ARRIVAL, currentNight().place);
+    addMemory("透明伞扫码后，收银机翻出一张 00:17 的寄存记录。领取一栏还是空的。");
+    playSfx("scan");
+    saveState();
+    renderV7UmbrellaCheckout(guest, dialog);
+    body.querySelector(".v7-umbrella-register-display")?.focus();
+  });
+  body.querySelector("[data-v7-verify-umbrella]")?.addEventListener("click", () => {
+    if (firstNightPhase() !== "acheng" || state.stage !== guest.id || experience.umbrellaCheckout !== "scanned") return;
+    experience.umbrellaCheckout = "verified";
+    if (!experience.clues.includes("umbrella")) experience.clues.push("umbrella");
+    logVnLine(guest.name, V7_UMBRELLA_VERIFICATION, currentNight().place);
+    addMemory("阿澄没看见伞柄就说出了两道白胶。翻过来，正好在她说的位置。");
+    playSfx("page");
+    saveState();
+    renderV7UmbrellaCheckout(guest, dialog);
+    body.querySelector(".v7-umbrella-proof")?.focus();
+  });
+  body.querySelectorAll("[data-v7-umbrella-deal]").forEach(button => button.addEventListener("click", () => {
+    completePurchase(guest, button.dataset.v7UmbrellaDeal);
+  }));
+}
+
 function priceButton(amount, title, note, option) {
   return `
     <button class="price-button" type="button" data-trade-price="${option}" data-amount="${amount}">
@@ -3001,10 +3098,14 @@ function priceButton(amount, title, note, option) {
 }
 
 function completePurchase(guest, option) {
+  const v7Umbrella = v7FirstNight() && guest.id === "acheng-1";
+  const umbrellaDeal = v7Umbrella && Object.hasOwn(V7_UMBRELLA_DEALS, option) ? V7_UMBRELLA_DEALS[option] : null;
   if (state.stage !== guest.id || state.nightClosed || state.finished ||
-      (option !== "gift" && !Object.hasOwn(guest.prices, option))) {
-    return;
-  }
+      (!umbrellaDeal && option !== "gift" && !Object.hasOwn(guest.prices, option))) return;
+
+  const experience = state.firstNightExperience;
+  if (v7Umbrella && (!umbrellaDeal || !experience.umbrellaCheckout ||
+      (option === "claim" && experience.umbrellaCheckout !== "verified"))) return;
 
   const quantity = guest.quantity || 1;
   if (state.stock[guest.product] < quantity) {
@@ -3013,22 +3114,22 @@ function completePurchase(guest, option) {
     return;
   }
 
-  playSfx(option === "gift" ? "gift" : "coin");
+  playSfx(umbrellaDeal?.amount === 0 ? "page" : option === "gift" ? "gift" : "coin");
   const priceChoiceLabels = {
     low: "按低价卖出",
     normal: "按原价卖出",
     high: "按高价卖出",
     gift: "不收钱，送给客人"
   };
-  logVnChoice(priceChoiceLabels[option] || "完成交易");
+  logVnChoice(umbrellaDeal?.label || priceChoiceLabels[option] || "完成交易");
   const premium = usesFirstNightScenes() && option === "high" ? guest.v6Premium : null;
-  const amount = premium?.amount ?? (option === "gift" ? 0 : guest.prices[option]);
+  const amount = umbrellaDeal?.amount ?? premium?.amount ?? (option === "gift" ? 0 : guest.prices[option]);
   state.stock[guest.product] -= quantity;
   state.cash += amount;
   spendTime(1);
   addTransaction(
     {
-      label: `${products[guest.product].name} ×${quantity}`,
+      label: umbrellaDeal?.receipt || `${products[guest.product].name} ×${quantity}`,
       amount
     },
     guest.name
@@ -3038,14 +3139,16 @@ function completePurchase(guest, option) {
     state.flags.pendingInterlude = true;
   }
   markCharacterMet(guest.name);
-  applyFlags(guest.effect?.[option === "gift" ? "gift" : "paid"]);
+  if (umbrellaDeal) {
+    experience.umbrellaDeal = option;
+    experience.umbrellaInteraction = umbrellaDeal.placement;
+  }
+  if (option !== "hold") applyFlags(guest.effect?.[option === "gift" ? "gift" : "paid"]);
   if (premium) {
     state.flags.shenPackedBoth = true;
     state.flags.unopenedCoffee = false;
   }
-  let purchaseMemory = v7FirstNight() && guest.id === "acheng-1"
-    ? (option === "gift" ? "你送了阿澄一把透明雨伞。" : "阿澄买了一把透明雨伞。")
-    : premium?.memory ?? guest.memory[option === "gift" ? "gift" : "paid"];
+  let purchaseMemory = umbrellaDeal?.memory ?? premium?.memory ?? guest.memory[option === "gift" ? "gift" : "paid"];
   if (option === "low") {
     purchaseMemory = `${purchaseMemory} ${guest.name}把找零数了两遍，才把钱放进柜台。`;
   }
@@ -3054,16 +3157,15 @@ function completePurchase(guest, option) {
   }
   addMemory(purchaseMemory);
   state.pendingFeedback = { night: currentNight().number, guestId: guest.id, kind: "purchase", option };
-  const v7Umbrella = v7FirstNight() && guest.id === "acheng-1";
-  logVnLine(guest.name, v7Umbrella ? "这把伞……能先放在这儿吗？"
-    : premium?.quote || guest.quote[option === "normal" ? "paid" : option] || guest.quote.paid, currentNight().place);
-  const reaction = v7Umbrella ? null : premium?.reaction ?? guest.reaction?.[option];
+  logVnLine(guest.name, umbrellaDeal?.quote || premium?.quote ||
+    guest.quote[option === "normal" ? "paid" : option] || guest.quote.paid, currentNight().place);
+  const reaction = umbrellaDeal ? null : premium?.reaction ?? guest.reaction?.[option];
   if (reaction) logVnLine("旁白", reaction, currentNight().place);
   advanceStage();
   unlockAchievement("first-trade");
   if (option === "gift") unlockAchievement("first-gift");
   commit();
-  renderPurchaseResult(guest, amount, option);
+  renderPurchaseResult(guest, option);
 }
 
 function applyFlags(effect) {
@@ -3073,7 +3175,7 @@ function applyFlags(effect) {
   addFlags(effect.flagsOn || [], effect.flagsOff || []);
 }
 
-function renderPurchaseResult(guest, amount, option) {
+function renderPurchaseResult(guest, option) {
   const result = document.querySelector("#trade-result");
   const priceOptions = document.querySelector("#trade-body .price-options");
   if (!result) {
@@ -3116,11 +3218,11 @@ const V7_UMBRELLA_REPLIES = {
 function renderV7UmbrellaResult(guest, result, option) {
   const dialog = document.querySelector("#trade-dialog");
   dialog.classList.add("has-feedback");
-  const scene = dialog.querySelector(".trade-scene");
-  if (scene) scene.hidden = true;
+  dialog.querySelectorAll(".trade-scene, .v7-umbrella-register").forEach(node => { node.hidden = true; });
+  dialog.querySelector(".v7-umbrella-scan")?.remove();
   const experience = state.firstNightExperience;
   const placement = experience.umbrellaInteraction;
-  const reply = V7_UMBRELLA_REPLIES[placement];
+  const reply = V7_UMBRELLA_DEALS[experience.umbrellaDeal] || V7_UMBRELLA_REPLIES[placement];
   if (reply) {
     const stage = dialog.querySelector(".vn-stage");
     stage.dataset.v7UmbrellaOutcome = placement;
@@ -3130,7 +3232,8 @@ function renderV7UmbrellaResult(guest, result, option) {
     outcome.dataset.scene = "door";
     outcome.setAttribute("role", "img");
     outcome.setAttribute("aria-label", reply.memory);
-    outcome.innerHTML = `<div class="v7-door-outcome-frame">${SceneManager.placedUmbrella(placement)}</div>`;
+    const taped = experience.umbrellaCheckout === "verified" || placement === "ask";
+    outcome.innerHTML = `<div class="v7-door-outcome-frame">${SceneManager.placedUmbrella(placement, taped)}</div>`;
     stage.append(outcome);
   }
   const priceReply = {
@@ -3239,7 +3342,7 @@ function restorePendingFeedback() {
   body.querySelector("[data-vn-history]")?.addEventListener("click", openHistoryDialog);
   dialog.classList.add("is-vn");
   if (!dialog.open) dialog.showModal();
-  if (pending.kind === "purchase") renderPurchaseResult(guest, pending.option === "gift" ? 0 : guest.prices[pending.option], pending.option);
+  if (pending.kind === "purchase") renderPurchaseResult(guest, pending.option);
   else if (pending.kind === "special") renderSpecialResult(guest, guest.choices.find((choice) => choice.id === pending.option));
   else {
     const response = pending.option === "station-gift" ? commuterGift : guest;

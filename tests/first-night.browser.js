@@ -48,9 +48,14 @@ async (page) => {
     await click("#inspect-first-receipt");
   }
   await page.getByRole("button", {name:"接待阿澄", exact:true}).first().click();
-  if (!v7) await click('[data-v6-umbrella="ask"]');
-  await click('[data-trade-price="normal"]');
-  if (v7) await click('[data-v7-umbrella="ask"]');
+  if (v7) {
+    await click("[data-v7-scan-umbrella]");
+    await click("[data-v7-verify-umbrella]");
+    await click('[data-v7-umbrella-deal="claim"]');
+  } else {
+    await click('[data-v6-umbrella="ask"]');
+    await click('[data-trade-price="normal"]');
+  }
   const trade = await get();
   await page.reload();
   await enter();
