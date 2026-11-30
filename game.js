@@ -1172,6 +1172,7 @@ function renderExploration() {
   const root = document.querySelector("#exploration-root");
   const active = exploringShop() && elements.titleScreen.hidden;
   document.body.classList.toggle("exploring-shop", active);
+  document.body.classList.toggle("v7-explore", active && v7FirstNight() && firstNightPhase() !== "opening");
   root.hidden = !active;
   const canRevisit = usesFirstNightScenes() ? state.firstNightExperience.combinedClues : state.exploration?.solved;
   document.querySelector("#revisit-shop").hidden = active || !canRevisit || state.nightIndex !== 0 || state.nightClosed;
@@ -5602,6 +5603,10 @@ document.querySelector("#mobile-memory").addEventListener("click", () => {
 document.querySelector("#mobile-characters").addEventListener("click", () => {
   closeDialog(document.querySelector("#nav-dialog"));
   openCharacterDialog();
+});
+document.querySelector("#mobile-return-title").addEventListener("click", () => {
+  closeDialog(document.querySelector("#nav-dialog"));
+  showTitleScreen();
 });
 document.querySelector("#mobile-settings").addEventListener("click", () => {
   closeDialog(document.querySelector("#nav-dialog"));

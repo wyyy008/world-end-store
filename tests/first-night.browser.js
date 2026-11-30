@@ -63,6 +63,14 @@ async (page) => {
   await click("#trade-continue");
   await consumeStory();
   assert((await get()).firstNightExperience.phase === "shelf", "shelf not unlocked");
+  if (v7) {
+    const book = page.locator(".ex-stage .ex-book-prop");
+    await book.press("Enter");
+    assert(await page.locator("#ex-detail-title").isVisible(), "counter notebook could not be opened by keyboard");
+    await page.keyboard.press("Escape");
+    assert(await book.evaluate(button => button === document.activeElement), "closing the notebook did not restore focus to the prop");
+    assert(await page.locator('.ex-header [data-scene-action="book"]').count() === 0, "counter notebook had a duplicate header entry");
+  }
   await scene("go-shelf");
   await scene("label");
   await scene("back");

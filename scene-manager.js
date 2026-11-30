@@ -366,7 +366,7 @@
             btn("commit-tidy", night.time > 0 ? "确认整理 · 1 格" : "确认整理", m.sortedGoods.length === 2 ? "" : "disabled");
         } else buttons = btn("label", "看看饭盒标签");
       } else if (p === "book" || p === "bag") {
-        title = "值班记忆册";
+        title = night.version === 7 ? "线索册" : "值班记忆册";
         body = night.pair ? "这两条记录已经夹在同一页。" : "圈出两条证据，再试着关联。";
         const pairedIds = night.pair?.split("+") || [];
         const cards = night.clues.map(id => {
@@ -551,6 +551,9 @@
     const caption = m.scene === "shelf" && m.shelfChanged ? "刚才背光的瓶子已经靠到柜门。地板干着，几个橘色瓶盖却在滴水。" : room.caption;
     const night = ctx.nightSix;
     const next = night ? nightOneGuide(m, night) : nextAction(m);
+    const bookOnCounter = night?.version === 7 && m.scene === "overview";
+    const book = btn("book", night?.version === 7 ? "线索册" : night ? "记忆册" : "线索册",
+      `class="${bookOnCounter ? "ex-book-prop" : ""}${m.panel === "book" ? " is-selected" : ""}" aria-pressed="${m.panel === "book"}"`);
     const milestones = night ? [
       ["小票已收好", "收好小票", true],
       ["阿澄的伞", "接待阿澄", true],
@@ -564,10 +567,11 @@
     ];
     root.innerHTML = `<div class="ex-shell" data-scene="${m.scene}" data-night-six="${Boolean(night)}" data-night-version="${night?.version ?? ""}" data-anomaly="${m.scene === "shelf" && m.shelfChanged}" data-soda="${m.soda}" data-receipt="${m.receipt}" data-frame="${m.frame}">
       <header class="ex-header"><div><small class="ex-kicker">十一月八日 · 夜班</small><h2 class="ex-title" tabindex="-1">${room.title}</h2></div>
-      <nav class="ex-tools" aria-label="调查记录">${night ? "" : btn("bag", "背包", selected(m.panel === "bag"))}${btn("book", night ? "记忆册" : "线索册", selected(m.panel === "book"))}${ctx.revisit ? btn("continue", "回到值班") : ""}</nav></header>
+      <nav class="ex-tools" aria-label="调查记录">${night ? "" : btn("bag", "背包", selected(m.panel === "bag"))}${bookOnCounter ? "" : book}${ctx.revisit ? btn("continue", "回到值班") : ""}</nav></header>
       <div class="ex-layout">
         <div class="ex-main">
           <div class="ex-stage"><div class="ex-art" aria-hidden="true"></div><div class="ex-effects" aria-hidden="true"></div><div class="ex-prop" aria-hidden="true"></div>
+            ${bookOnCounter ? book : ""}
             ${night?.version === 7 && ["overview", "door"].includes(m.scene) ? placedUmbrella(night.umbrellaPlacement, night.umbrellaVerified || night.umbrellaPlacement === "ask") : ""}
             ${night && m.scene === "cctv" && m.panel === "recorder" && night.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
           <div class="ex-footer">${room.parent ? btn("back", "‹ 返回" + rooms[room.parent].title, 'class="ex-back"') : ""}<span class="ex-caption">${caption}</span></div>
