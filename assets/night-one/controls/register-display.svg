@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 114" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="glass" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#2b4137"/><stop offset="1" stop-color="#172722"/></linearGradient>
+    <pattern id="scanlines" width="2" height="3" patternUnits="userSpaceOnUse"><path d="M0 2h2" stroke="#dbe8cb" opacity=".09"/></pattern>
+  </defs>
+  <path d="M10 2h220l8 8v94l-8 8H10l-8-8V10Z" fill="#242e27" stroke="#776b53"/>
+  <rect x="9" y="9" width="222" height="96" rx="4" fill="url(#glass)" stroke="#566f5d"/>
+  <rect x="9" y="9" width="222" height="96" rx="4" fill="url(#scanlines)"/>
+  <path d="M16 16h208m-208 81h208" stroke="#aebba1" opacity=".34" fill="none"/>
+</svg>

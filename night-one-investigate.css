@@ -1,0 +1,186 @@
+/* Separate station, subject, recording treatment and timestamps. */
+.v7-explore .ex-shell[data-scene="cctv"] .ex-art {
+  background-image: url("assets/night-one/scenery/room.webp");
+}
+.v7-explore .ex-shell[data-scene="door"] .ex-art {
+  background-image: url("assets/night-one/scenery/station.jpg");
+}
+.v7-explore .ex-shell[data-scene="cctv"] .ex-effects::before { content: none; }
+.v7-explore .ex-main:has(.ex-evidence-detail, .ex-visual-evidence) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.v7-explore .ex-main:has(.ex-evidence-detail, .ex-visual-evidence) :is(.ex-stage, .ex-footer) { display: none; }
+.v7-explore .ex-main:has(.ex-evidence-detail, .ex-visual-evidence) .ex-detail {
+  grid-column: 1;
+  grid-row: auto;
+  margin: 0;
+  min-width: 0;
+}
+.v7-explore .ex-shell:has(.ex-evidence-detail, .ex-visual-evidence) .ex-rail { display: none; }
+.v7-explore .ex-evidence-detail {
+  padding: clamp(9px, 2vw, 20px);
+  color: #edf0dd;
+  background: #17231f;
+  border: 1px solid #4d6156;
+  border-radius: 4px;
+}
+.v7-explore .ex-evidence-detail :is(h3, p, .ex-detail-feedback) { color: inherit; }
+.v7-explore .ex-evidence-detail header button { color: #ede5cd; border-color: #637467; }
+.v7-explore .ex-evidence-detail > :is(.ex-monitor-casing,.ex-recording) { margin: 7px auto 0; width: min(100%, 730px); }
+.ex-monitor-casing {
+  padding: clamp(5px, 1vw, 12px);
+  background: #151d1a;
+  border: 1px solid #506556;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 2px #090d0b;
+}
+.ex-recording { margin: 0; min-width: 0; }
+.ex-record-caption {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding-bottom: 6px;
+  color: inherit;
+  font: 600 13px/1.4 var(--font);
+}
+.ex-record-caption span,
+.ex-record-caption time {
+  padding: 4px 9px;
+  background: var(--record-tag) center / 100% 100% no-repeat;
+}
+.ex-record-caption time { --record-tag: url("assets/night-one/controls/evidence-time.svg"); color: #3a2b1d; font: 600 13px/1.4 ui-monospace, monospace; }
+.ex-recording[data-source="camera"] .ex-record-caption span { --record-tag: url("assets/night-one/controls/evidence-source-monitor.svg"); color: #ebefda; }
+.ex-recording[data-source="station"] .ex-record-caption span { --record-tag: url("assets/night-one/controls/evidence-source-door.svg"); color: #3b2b1c; }
+.ex-record-picture {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: #213631;
+  border: 1px solid #615644;
+}
+.ex-record-world { position: absolute; inset: 0; }
+.ex-record-station { display: block; width: 100%; height: 100%; object-fit: cover; color: #efe4cf; }
+.ex-recording[data-source="camera"] .ex-record-world {
+  filter: grayscale(1) sepia(.76) hue-rotate(94deg) saturate(1.38) brightness(.82) contrast(1.12);
+}
+.ex-recording[data-source="camera"] .ex-record-picture::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg,#030e0a38 0 1px, transparent 1px 4px);
+}
+.ex-record-figure {
+  position: absolute;
+  left: 62%;
+  bottom: 37%;
+  height: 21%;
+  max-width: 21%;
+  width: auto;
+  object-fit: contain;
+  transform: translateX(-50%);
+  filter: brightness(.78);
+}
+.ex-recording[data-recorded-anomaly="false"] .ex-record-figure { display: none; }
+
+.ex-replay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px 12px;
+  width: min(100%, 730px);
+  margin: 8px auto 0;
+  flex-wrap: wrap;
+}
+.ex-replay-range {
+  flex: 1 1 112px;
+  min-width: 84px;
+  min-height: 44px;
+  accent-color: #deb274;
+  background: url("assets/night-one/controls/monitor-track.svg") center / 100% 15px no-repeat;
+}
+.ex-replay-range:focus-visible { outline: 2px solid #e7c38e; outline-offset: 2px; border-radius: 3px; }
+.ex-record-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.ex-record-actions button { flex: 1 1 auto; }
+.v7-explore .ex-replay button,
+.v7-explore .ex-record-actions button,
+.v7-explore .ex-evidence-tabs button {
+  min-height: 44px;
+  border: 1px solid #617263;
+  border-radius: 4px;
+  background: #20342b var(--record-btn, none) center / 100% 100% no-repeat;
+  color: #f4e8d0;
+  font: 500 13px/1.45 var(--font);
+  padding: 6px 12px;
+}
+.v7-explore .ex-replay button:active,
+.v7-explore .ex-record-actions button:active,
+.v7-explore .ex-evidence-tabs button:active { transform: translateY(1px); }
+.v7-explore .ex-replay button:is(:hover,:focus-visible),
+.v7-explore .ex-record-actions button:is(:hover,:focus-visible),
+.v7-explore .ex-evidence-tabs button:is(:hover,:focus-visible) { border-color: #d6ae74; }
+.v7-explore .ex-evidence-detail [data-scene-action="toggle-replay"] {
+  --record-playback: url("assets/night-one/controls/monitor-play.svg");
+  background-image: var(--record-playback);
+  background-position: 6px center;
+  background-size: 17px;
+  padding-inline-start: 28px;
+}
+.v7-explore .ex-evidence-detail [data-playing="true"] { --record-playback: url("assets/night-one/controls/monitor-pause.svg"); }
+.v7-explore .ex-evidence-detail [data-scene-action="capture-frame"] { --record-btn: url("assets/night-one/controls/monitor-frame-save.svg"); }
+.v7-explore .ex-evidence-detail [data-scene-action="record-station"] { --record-btn: url("assets/night-one/controls/door-record.svg"); }
+.v7-explore [data-scene-action="evidence-replay"] { --record-btn: url("assets/night-one/controls/monitor-replay.svg"); }
+.v7-explore [data-scene-action="evidence-station"] { --record-btn: url("assets/night-one/controls/door-revisit.svg"); }
+.v7-explore .ex-record-verdict button { --record-btn: url("assets/night-one/controls/evidence-submit.svg"); }
+
+.ex-visual-evidence { width: 100%; }
+.ex-evidence-tabs { display: none; }
+.ex-evidence-pages {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0, 1fr));
+  gap: clamp(12px, 3vw, 29px);
+  align-items: start;
+  padding: clamp(12px, 3.4vw, 39px);
+  background: #d7ba89 url("assets/night-one/paper/notebook-open.webp") center / 105% 127%;
+  border: 1px solid #896649;
+  border-radius: 5px;
+}
+.ex-record-empty {
+  aspect-ratio: 3 / 2;
+  display: grid;
+  gap: 5px;
+  place-content: center;
+  text-align: center;
+  border: 1px dashed #9b7956;
+  color: #5a4432;
+  padding: 7px;
+  font-size: 13px;
+}
+.ex-record-verdict { margin-top: 12px; color: #35281d; }
+.v7-explore .ex-main:has(.ex-visual-evidence) .ex-detail {
+  padding: clamp(9px, 1.4vw, 16px);
+}
+.v7-explore .ex-main:has(.ex-visual-evidence) .ex-clue-entries { margin-top: 8px; }
+@media (max-width: 620px) {
+  .ex-evidence-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 7px; }
+  .v7-explore .ex-evidence-tabs button.is-selected { background: #573b28; border-color: #583e2b; }
+  .ex-evidence-pages { grid-template-columns: minmax(0, 1fr); background-position: left center; background-size: 213% 133%; }
+  .ex-evidence-page:not(.is-facing) { display: none; }
+  .ex-record-verdict button { flex-basis: 100%; }
+}
+@media (max-width: 400px) {
+  .ex-replay [data-scene-action="capture-frame"] { flex-basis: 100%; }
+}
+.v7-explore:has(.ex-evidence-detail, .ex-visual-evidence) .ex-toolbar-clock { visibility: hidden; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) { border: 1px solid #4d6156; background: #17231f; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) :is(h3,.ex-detail-feedback) { color: #f1e6d1; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) header button { color: #ede5cd; border-color: #637467; }
+.v7-explore .ex-detail .ex-evidence-link-heading { width: 100%; margin-top: 10px; font-size: 16px; color: #f1e6d1; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) .ex-clue-entries { background: #eee4cf; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) button:focus-visible { outline-color: #e7c38e; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) .ex-record-verdict { color: #f1e6d1; }

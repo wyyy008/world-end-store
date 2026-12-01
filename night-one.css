@@ -1,0 +1,132 @@
+/* Shared interface material: muted ink, warm varnish, paper only for readable objects. */
+:root {
+  --frame: #111a18;
+  --frame-strong: #15211d;
+  --ground: #14201d;
+  --surface: #192520;
+  --raised: #22302a;
+  --active: #2d3c32;
+  --border: #3d4c42;
+  --rule: #303e35;
+  --control: #656d58;
+  --text: #f1e6d1;
+  --muted: #c8c6b6;
+  --faint: #a9ac99;
+  --accent: #e5b876;
+  --accent-soft: #302b21;
+  --accent-ink: #f3d4a3;
+  --radius-card: 8px;
+  --radius-control: 5px;
+  --radius-sheet: 10px;
+}
+:where(.primary-button, .secondary-button, .nav-item, .mobile-nav-item, .dialog-close) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.primary-button, .secondary-button):not(:disabled):focus-visible {
+  outline: 2px solid #f7dca8;
+  outline-offset: 3px;
+}
+.game-dialog .dialog-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+#open-settings-nav, #open-memory,
+.v7-first-night .v7-topbar-tools button {
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  background-position: 9px center;
+  padding-inline-start: 31px;
+}
+#open-settings-nav, #v7-open-settings { background-image: url("assets/night-one/controls/nav-settings.svg"); }
+#open-memory, #v7-open-memory { background-image: url("assets/night-one/controls/nav-evidence.svg"); }
+#open-settings-nav:hover, #open-memory:hover, .v7-first-night .v7-topbar-tools button:hover { background-color: #2a3b32; }
+
+.v7-first-night.v7-door-focus {
+  --v7-width: min(980px, max(43rem, calc((100svh - 258px) * 1.57)));
+}
+.v7-first-night.v7-door-focus .counter-stage:is([data-flow="visitor"], [data-flow="visitor-result"]) {
+  aspect-ratio: 1.57;
+  background: #13211f;
+  height: auto;
+  overflow: hidden;
+  border: 1px solid #35453b;
+  border-radius: 6px 6px 0 0;
+}
+.v7-first-night.v7-door-focus .counter-stage::before,
+.v7-first-night.v7-door-focus .counter-stage::after {
+  content: none;
+}
+.v7-door-focus .counter-stage-caption { display: none; }
+.v7-bell-station {
+  position: absolute;
+  height: 100%;
+  min-width: 100%;
+  aspect-ratio: 3 / 2;
+  left: 50%;
+  transform: translateX(-50%);
+  background: url("assets/night-one/scenery/station.jpg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.v7-bell-figure {
+  position: absolute;
+  left: 62%;
+  bottom: 37%;
+  height: 21%;
+  max-width: 21%;
+  width: auto;
+  transform: translateX(-50%);
+  filter: brightness(.78);
+}
+.v7-door-focus .v7-door-clock {
+  z-index: 4;
+  min-width: 82px;
+  text-align: center;
+  padding: 9px 12px;
+  border: 0;
+  color: #f6d499;
+  background: #131e1c url("assets/night-one/controls/bell-clock.svg") center / 100% 100%;
+  letter-spacing: .07em;
+}
+.v7-door-focus .night-one-interaction:is(.visitor-interaction, .visitor-result-interaction) {
+  padding: clamp(11px, 2vw, 22px);
+  border: 1px solid #35453b;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: #172522;
+}
+.v7-door-focus .night-one-interaction > p {
+  margin-block: 4px 13px;
+}
+.v7-door-focus .visitor-choices button {
+  --bell-key: url("assets/night-one/controls/bell-open.svg");
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid transparent;
+  padding: 9px 14px;
+  background: #24352e var(--bell-key) center / 100% 100% no-repeat;
+  transition: filter 130ms ease, transform 110ms ease;
+  text-align: start;
+}
+.v7-door-focus [data-visitor-choice="wait"] { --bell-key: url("assets/night-one/controls/bell-wait.svg"); }
+.v7-door-focus [data-visitor-choice="verify"] { --bell-key: url("assets/night-one/controls/bell-verify.svg"); }
+.v7-door-focus .visitor-choices button:hover { background: #24352e var(--bell-key) center / 100% 100% no-repeat; filter: brightness(1.13); }
+.v7-door-focus .visitor-choices button:active { background: #24352e var(--bell-key) center / 100% 100% no-repeat; transform: translateY(2px); filter: brightness(.9); }
+.v7-door-focus #revisit-shop { margin-top: 6px; text-decoration: none; background: url("assets/night-one/controls/bell-return.svg") center / 100% 100% no-repeat; }
+.v7-door-focus #revisit-shop:hover { color: #ffe0ac; }
+.v7-door-focus #continue-after-third-visitor {
+  background: #e1c49a url("assets/night-one/controls/evidence-submit.svg") center / 100% 100% no-repeat;
+  color: #211a13;
+}
+@media (max-width: 600px) {
+  .v7-first-night.v7-door-focus .counter-stage:is([data-flow="visitor"], [data-flow="visitor-result"]) {
+    aspect-ratio: 1.14;
+  }
+  .v7-door-focus .night-one-interaction h3 { font-size: clamp(18px, 5vw, 24px); }
+  .v7-door-focus .visitor-choices button { font-size: .96rem; }
+  .v7-door-focus .visitor-choices button span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v7-door-focus .visitor-choices button { transition: none; }
+  .v7-door-focus .counter-stage[data-flow="visitor"] { animation: none; }
+}

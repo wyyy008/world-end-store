@@ -1449,7 +1449,8 @@ function combineFirstNightClues(ids) {
 }
 
 function inspectFirstNightClue(id) {
-  if (firstNightPhase() !== "investigate" || !Object.hasOwn(FIRST_NIGHT_CLUES, id)) return;
+  const comparingBeforeDoor = id === "camera" && v7FirstNight() && state.revisitingShop && firstNightPhase() === "visitor";
+  if ((firstNightPhase() !== "investigate" && !comparingBeforeDoor) || !Object.hasOwn(FIRST_NIGHT_CLUES, id)) return;
   if (!usesFirstNightScenes() && !["receipt", "camera", "timetable"].includes(id)) return;
   const experience = state.firstNightExperience;
   const clue = id === "timetable" ? firstNightTimetable() : FIRST_NIGHT_CLUES[id];
@@ -1548,6 +1549,10 @@ function continueAfterThirdVisitor() {
   showToast("门铃安静下来。赶路的人把硬币放在了柜台上。");
 }
 
+function v7SaleProp(item) {
+  return "assets/night-one/props/" + (item.id === "bag" ? "paper-bag" : item.id) + ".webp";
+}
+
 function renderV7Register(phase, experience) {
   const scene = elements.customerScene;
   if (phase === "receipt") {
@@ -1575,11 +1580,14 @@ function renderV7Register(phase, experience) {
   scene.innerHTML = `
     <div class="v7-sale">
       <div class="v7-scanned-tray" aria-hidden="true">
-        ${scanned.map(item => `<span class="v7-scanned-item" data-v7-tray-item="${item.id}">${item.mark}</span>`).join("")}
+        ${scanned.map(item => `<span class="v7-scanned-item" data-v7-tray-item="${item.id}"><img src="${v7SaleProp(item)}" alt=""></span>`).join("")}
       </div>
       <div class="v7-register-controls">
         ${scanned.length === 0 ? '<p class="v7-customer-voice"><strong>客人</strong> “袋子装报纸就行。咖啡我到站台喝。”</p>' : ""}
-        <div class="pos-display" aria-live="polite"><span>应收</span><strong>¥${total}</strong>${experience.tenderReceived ? "<span>实收 ¥50</span>" : ""}</div>
+        <div class="pos-display" aria-live="polite">
+          <span>应收</span><strong>¥${total}</strong>
+          ${experience.tenderReceived ? "<span>实收 ¥50</span>" : ""}
+        </div>
         ${ready && !experience.tenderReceived ? '<button type="button" class="primary-button" data-v7-tender>收下 ¥50</button>' : ""}
         ${experience.tenderReceived ? `<div class="change-choice"><span>找零</span><div class="change-buttons">${[20, 30, 40].map(amount => `<button type="button" data-first-change="${amount}">¥${amount}</button>`).join("")}</div></div>` : ""}
         ${experience.changeErrors ? '<p class="v6-till-feedback" role="status">客人把零钱推回来：“再数一遍？”</p>' : ""}
@@ -1681,11 +1689,11 @@ function renderFirstNightScene() {
     elements.customerScene.innerHTML = `<div class="night-one-interaction visitor-interaction">
       <h3 tabindex="-1">玻璃外站着一个人</h3>
       ${usesFirstNightScenes() && !v7FirstNight() ? '<p class="v6-scene-time">店门 · 00:17</p>' : ""}
-      <p>${usesFirstNightScenes() ? "冷柜停了一下。玻璃上映着一个人，站在你身后。回头时，只有货架。再看玻璃，那人已经把手放在门外的把手上。" : state.exploration ? "玻璃门外的人低着头，拇指来回擦着胸前的工牌。那道半月形白痕和录像里的一样。她把脸抬起来，看着你站的地方。“今天轮到你了？”" : "店里的时钟突然跳到小票上的时间。门没有开，门铃却响了。玻璃上映出一个像你的轮廓；阿澄的伞还靠在门边。"}</p>
+      <p>${v7FirstNight() ? "冷柜停了一下。玻璃上映出一个人，像是站在你身后。回头时，只有货架。再往窗外看，站台边已经多了一道人影。" : usesFirstNightScenes() ? "冷柜停了一下。玻璃上映着一个人，站在你身后。回头时，只有货架。再看玻璃，那人已经把手放在门外的把手上。" : state.exploration ? "玻璃门外的人低着头，拇指来回擦着胸前的工牌。那道半月形白痕和录像里的一样。她把脸抬起来，看着你站的地方。“今天轮到你了？”" : "店里的时钟突然跳到小票上的时间。门没有开，门铃却响了。玻璃上映出一个像你的轮廓；阿澄的伞还靠在门边。"}</p>
       <div class="visitor-choices">
         <button type="button" data-visitor-choice="open"><strong>开门问她要去哪儿</strong><span>手已经搭上了门把。</span></button>
         <button type="button" data-visitor-choice="wait"><strong>先守住门边的伞</strong><span>看看她会不会碰阿澄留下的伞。</span></button>
-        ${cameraSeen ? `<button type="button" data-visitor-choice="verify"><strong>对照监控，再叫住她</strong><span>用刚查到的时间差确认眼前所见</span></button>` : ""}
+        ${cameraSeen ? `<button type="button" data-visitor-choice="verify"><strong>对照监控，再叫住她</strong><span>用线索册里留下的画面确认眼前所见</span></button>` : ""}
       </div></div>`;
     elements.customerScene.querySelectorAll("[data-visitor-choice]").forEach((button) => button.addEventListener("click", () => decideThirdVisitor(button.dataset.visitorChoice)));
   } else if (phase === "visitor-result") {
@@ -2198,7 +2206,10 @@ function portraitPath(id) {
 
 function preloadNightOpeningArt(night) {
   const artwork = [backdropPath(sceneArtForStep("rain", night), true), backdropPath(locationArtForNight(night))];
-  if (night.number === 1) artwork.push("assets/scenes/first-sale-wide.jpg");
+  if (night.number === 1) artwork.push(
+    "assets/night-one/scenery/checkout.webp", "assets/night-one/props/register.webp",
+    "assets/night-one/props/umbrella.webp", "assets/night-one/props/coffee.webp", "assets/night-one/props/paper-bag.webp"
+  );
   SceneManager.preloadArt(artwork);
 }
 
@@ -2211,9 +2222,25 @@ function preloadShiftArt(night) {
     const phase = firstNightPhase();
     if (phase === "sale" || phase === "receipt") {
       artwork.push(backdropPath("store", true), portraitPath("acheng"));
+      if (v7FirstNight()) artwork.push(
+        "assets/night-one/props/scanner.webp", "assets/night-one/props/drawer.webp",
+        "assets/night-one/props/cash.webp", "assets/night-one/scenery/entry.webp",
+        "assets/night-one/characters/acheng.webp", "assets/night-one/props/umbrella-detail.webp"
+      );
     }
-    if (phase === "acheng") SceneManager.prepareRooms(["overview", "shelf"]);
-    if (phase === "investigate") artwork.push("assets/scenes/third-visitor-wide.jpg");
+    if (phase === "acheng") {
+      SceneManager.prepareRooms(["overview", "shelf"]);
+      if (v7FirstNight()) artwork.push(
+        "assets/night-one/scenery/shelf.webp", "assets/night-one/props/lunchbox.webp"
+      );
+    }
+    if (phase === "investigate") {
+      if (v7FirstNight()) artwork.push(
+        "assets/night-one/scenery/station.jpg", "assets/night-one/scenery/room.webp",
+        "assets/night-one/characters/door-figure.webp", "assets/night-one/paper/notebook-open.webp"
+      );
+      else artwork.push("assets/scenes/third-visitor-wide.jpg");
+    }
   }
   if (state.route && state.nightIndex < 7) {
     const nextNight = nightAtIndex(state.nightIndex + 1);
@@ -2508,8 +2535,12 @@ function renderCounterStage(guests) {
   stage.dataset.guests = signature;
   stage.dataset.flow = flow;
   stage.dataset.count = String(guests.length);
+  const v7Checkout = v7FirstNight() && (flow === "sale" || flow === "receipt");
+  const v7Arrival = v7FirstNight() && flow === "acheng";
   const figures = guests.map((guest) => `
-    <div class="counter-stage-figure">${portraitSvg(guest.name, "counter-stage-portrait")}</div>
+    <div class="counter-stage-figure">${v7Arrival && guest.id === "acheng-1"
+      ? '<img class="night-one-acheng" src="assets/night-one/characters/acheng.webp" alt="阿澄">'
+      : portraitSvg(guest.name, "counter-stage-portrait")}</div>
   `).join("");
   const product = guests.length === 1 ? products[guests[0].product] : null;
   const flowCaptions = {
@@ -2529,7 +2560,12 @@ function renderCounterStage(guests) {
   const hotspots = registerClosed
     ? '<button type="button" class="scene-hotspot scene-register" data-v6-register><strong>收银机</strong></button>'
     : flow === "sale"
-    ? FIRST_SALE_ITEMS.filter((item) => !experience.scanned.includes(item.id)).map((item, index) => `<button type="button" class="scene-hotspot scene-sale-${item.id}" data-scene-scan="${item.id}" ${v7FirstNight() ? `data-first-scan="${item.id}"` : ""} aria-label="扫码${item.name} · ¥${item.price}"><span>${item.mark}</span><strong>${item.name} · ¥${item.price}</strong></button>`).join("")
+    ? FIRST_SALE_ITEMS.filter((item) => !experience.scanned.includes(item.id)).map((item) => `
+      <button type="button" class="scene-hotspot scene-sale-${item.id}" data-scene-scan="${item.id}"
+        ${v7Checkout ? `data-first-scan="${item.id}"` : ""} aria-label="扫码${item.name} · ¥${item.price}">
+        ${v7Checkout ? `<img class="night-one-sale-prop" src="${v7SaleProp(item)}" alt="">` : `<span>${item.mark}</span>`}
+        <strong>${item.name} · ¥${item.price}</strong>
+      </button>`).join("")
     : flow === "receipt"
       ? (v7FirstNight() && experience.receiptRead ? "" : `<button type="button" class="scene-hotspot scene-receipt" ${v7FirstNight() ? 'id="inspect-first-receipt"' : ""} data-scene-receipt="true"><span>▤</span><strong>拿起小票</strong></button>`)
       : flow === "investigate"
@@ -2543,7 +2579,16 @@ function renderCounterStage(guests) {
             : "";
   stage.innerHTML = `
     <div class="counter-stage-figures">${figures}</div>
-    ${doorFocus ? '<time class="v7-door-clock" datetime="00:17">00:17</time>' : ""}
+    ${v7Checkout ? `<div class="night-one-checkout-fixtures" aria-hidden="true">
+      <img class="night-one-till" src="assets/night-one/props/register.webp" alt="">
+      <img class="night-one-scan-gun" src="assets/night-one/props/scanner.webp" alt="">
+      ${flow === "sale" && experience.scanned.length === FIRST_SALE_ITEMS.length ? `
+        <img class="night-one-drawer" src="assets/night-one/props/drawer.webp" alt="">
+        <img class="night-one-payment" src="assets/night-one/props/cash.webp" alt="">` : ""}
+    </div>` : ""}
+    ${doorFocus ? `<div class="v7-bell-station" aria-hidden="true">
+      ${flow === "visitor" ? '<img class="v7-bell-figure" src="assets/night-one/characters/door-figure.webp" alt="">' : ""}
+    </div><time class="v7-door-clock" datetime="00:17">00:17</time>` : ""}
     <div class="counter-stage-caption">${product && !flowCaptions[flow] ? `<span class="counter-stage-icon">${product.icon}</span>` : ""}<span>${caption}</span></div>
     ${hotspots}
   `;
@@ -3053,7 +3098,7 @@ function renderV7UmbrellaCheckout(guest, dialog) {
           <span class="v7-deposit-record">寄存 · 00:17 · 未领取</span>
         </div>
         ${verified ? `<div class="v7-umbrella-proof" tabindex="-1">
-          <span class="v7-umbrella-proof-visual" role="img" aria-label="伞柄上的两道白胶"><i></i><i></i></span>
+          <img class="v7-umbrella-proof-visual" src="assets/night-one/props/umbrella-detail.webp" alt="伞柄上的两道白胶">
           <blockquote>${V7_UMBRELLA_VERIFICATION}</blockquote>
         </div>` : ""}
         <div class="v7-umbrella-actions">
@@ -3068,9 +3113,10 @@ function renderV7UmbrellaCheckout(guest, dialog) {
   body.querySelector(".vn-object")?.remove();
   const stage = body.querySelector(".vn-stage");
   stage.dataset.v7UmbrellaCheckout = experience.umbrellaCheckout ?? "ready";
+  stage.querySelector(".portrait-art").src = "assets/night-one/characters/acheng.webp";
   stage.insertAdjacentHTML("beforeend", scanned
-    ? '<div class="v7-umbrella-scan v7-umbrella-scanned" aria-hidden="true"></div>'
-    : '<button type="button" class="v7-umbrella-scan" data-v7-scan-umbrella><span>扫透明雨伞</span></button>');
+    ? '<div class="v7-umbrella-scan v7-umbrella-scanned" aria-hidden="true"><img src="assets/night-one/props/umbrella.webp" alt=""></div>'
+    : '<button type="button" class="v7-umbrella-scan" data-v7-scan-umbrella><img src="assets/night-one/props/umbrella.webp" alt=""><span>扫透明雨伞</span></button>');
   body.querySelector("[data-vn-history]")?.addEventListener("click", openHistoryDialog);
   stage.querySelector("[data-v7-scan-umbrella]")?.addEventListener("click", () => {
     if (firstNightPhase() !== "acheng" || state.stage !== guest.id || experience.umbrellaCheckout) return;
