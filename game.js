@@ -237,6 +237,7 @@ const elements = {
   goalProgress: document.querySelector("#goal-progress"),
   goalRoute: document.querySelector("#goal-route"),
   topbarScope: document.querySelector("#topbar-scope"),
+  explorationClock: document.querySelector("#ex-toolbar-clock"),
   topbarStatus: document.querySelector("#topbar-status-text"),
   sideNight: document.querySelector("#side-night"),
   sideNightDetail: document.querySelector("#side-night-detail"),
@@ -1175,7 +1176,10 @@ function renderExploration() {
   document.body.classList.toggle("v7-explore", active && v7FirstNight() && firstNightPhase() !== "opening");
   root.hidden = !active;
   const canRevisit = usesFirstNightScenes() ? state.firstNightExperience.combinedClues : state.exploration?.solved;
-  document.querySelector("#revisit-shop").hidden = active || !canRevisit || state.nightIndex !== 0 || state.nightClosed;
+  const revisit = document.querySelector("#revisit-shop");
+  revisit.hidden = active || !canRevisit || state.nightIndex !== 0 || state.nightClosed;
+  revisit.textContent = document.body.classList.contains("v7-door-focus")
+    ? "回店查看线索" : "回店内查看 · 背包与线索册";
   if (!active) {
     SceneManager.deactivate();
     return;
@@ -1676,7 +1680,7 @@ function renderFirstNightScene() {
     const cameraSeen = experience.clues.includes("camera");
     elements.customerScene.innerHTML = `<div class="night-one-interaction visitor-interaction">
       <h3 tabindex="-1">玻璃外站着一个人</h3>
-      ${usesFirstNightScenes() ? '<p class="v6-scene-time">店门 · 00:17</p>' : ""}
+      ${usesFirstNightScenes() && !v7FirstNight() ? '<p class="v6-scene-time">店门 · 00:17</p>' : ""}
       <p>${usesFirstNightScenes() ? "冷柜停了一下。玻璃上映着一个人，站在你身后。回头时，只有货架。再看玻璃，那人已经把手放在门外的把手上。" : state.exploration ? "玻璃门外的人低着头，拇指来回擦着胸前的工牌。那道半月形白痕和录像里的一样。她把脸抬起来，看着你站的地方。“今天轮到你了？”" : "店里的时钟突然跳到小票上的时间。门没有开，门铃却响了。玻璃上映出一个像你的轮廓；阿澄的伞还靠在门边。"}</p>
       <div class="visitor-choices">
         <button type="button" data-visitor-choice="open"><strong>开门问她要去哪儿</strong><span>手已经搭上了门把。</span></button>
@@ -2092,9 +2096,11 @@ function render() {
   const firstNightActive = ["opening", "sale", "receipt", "acheng", "shelf", "investigate", "anomaly", "anomaly-result", "visitor", "visitor-result"].includes(firstNightPhase());
   document.body.classList.toggle("first-night-active", firstNightActive);
   const phase = firstNightPhase();
+  const doorFocus = v7FirstNight() && !exploringShop() && ["visitor", "visitor-result"].includes(phase);
   const slice = v7FirstNight() && ["opening", "sale", "receipt", "acheng"].includes(phase);
+  document.body.classList.toggle("v7-door-focus", doorFocus);
   document.body.classList.toggle("v6-first-night", usesFirstNightScenes());
-  document.body.classList.toggle("v7-first-night", slice);
+  document.body.classList.toggle("v7-first-night", slice || doorFocus);
   document.body.dataset.firstNightPhase = phase;
   document.querySelector(".v7-topbar").hidden = !slice;
   document.querySelector("#v7-clock").textContent = clockLabel();
@@ -2126,6 +2132,7 @@ function renderShell() {
   elements.pageTitle.textContent = night.title;
   elements.pageSubtitle.textContent = firstNightSubtitle(night);
   elements.topbarScope.textContent = night.scope;
+  elements.explorationClock.textContent = elements.explorationClock.dateTime = clockLabel();
   elements.sideNight.textContent = nightLabel;
   elements.sideNightDetail.textContent = `${night.weather}，${clockLabel()}`;
   elements.navTitle.textContent = `世界尽头的便利店 · 第 ${night.number} 夜`;
@@ -2517,6 +2524,7 @@ function renderCounterStage(guests) {
   const caption = flowCaptions[flow] || (guests.length === 1
     ? `${guests[0].name} · ${product?.name || "来到柜台前"}`
     : guests.length > 1 ? "两个人同时站在柜台前" : "灯还亮着，包裹仍在柜台下");
+  const doorFocus = v7FirstNight() && ["visitor", "visitor-result"].includes(flow);
   const registerClosed = usesFirstNightScenes() && flow === "sale" && !experience.registerOpen;
   const hotspots = registerClosed
     ? '<button type="button" class="scene-hotspot scene-register" data-v6-register><strong>收银机</strong></button>'
@@ -2528,13 +2536,14 @@ function renderCounterStage(guests) {
         ? Object.entries(FIRST_NIGHT_CLUES).filter(([, clue]) => clue.symbol).map(([id, clue]) => `<button type="button" class="scene-hotspot scene-clue-${id} ${experience.clues.includes(id) ? "is-found" : ""}" data-scene-clue="${id}"><span>${clue.symbol}</span><strong>${clue.name}</strong></button>`).join("")
         : flow === "anomaly" || flow === "anomaly-result"
           ? `<button type="button" class="scene-hotspot scene-register" data-scene-register="true"><span>▤</span><strong>查看收银机</strong></button>`
-        : flow === "visitor"
+        : flow === "visitor" && !doorFocus
           ? `<button type="button" class="scene-hotspot scene-door" data-scene-door="true"><span>◇</span><strong>回应门外的人</strong></button>`
           : currentNight().number === 2 && !state.flags.doorTraceRead && NIGHT_TWO_TRACES[experience.decision]
             ? `<button type="button" class="scene-hotspot scene-night-two-trace" data-night-two-trace="true"><span>⌕</span><strong>${NIGHT_TWO_TRACES[experience.decision].label}</strong></button>`
             : "";
   stage.innerHTML = `
     <div class="counter-stage-figures">${figures}</div>
+    ${doorFocus ? '<time class="v7-door-clock" datetime="00:17">00:17</time>' : ""}
     <div class="counter-stage-caption">${product && !flowCaptions[flow] ? `<span class="counter-stage-icon">${product.icon}</span>` : ""}<span>${caption}</span></div>
     ${hotspots}
   `;

@@ -382,7 +382,7 @@
         title = "收银机的副联";
         body = night.definitions.receipt.result;
       } else if (p === "recorder") {
-        title = "门口摄像头 · 00:17";
+        title = night.version === 7 ? "门口监控" : "门口摄像头 · 00:17";
         body = night.clues.includes("camera") ? night.definitions.camera.result
           + '<span class="ex-clock-pair"><span>录像时间 <b>00:17:00</b></span><span>店里时钟 <b>00:16:43</b></span></span>'
           : "门外空着。屏幕的玻璃上却多了一道影子。";
@@ -405,7 +405,7 @@
           body = location + "伞柄里侧还能看见两道旧白胶。";
         }
       }
-      if (title) return `<section class="ex-detail" aria-labelledby="ex-detail-title"><header><h3 id="ex-detail-title" tabindex="-1">${title}</h3>${btn("detail-close", "收起")}</header><p>${body}</p>
+      if (title) return `<section class="ex-detail" data-inspection="${p}" aria-labelledby="ex-detail-title"><header><h3 id="ex-detail-title" tabindex="-1">${title}</h3>${btn("detail-close", "收起")}</header><p>${body}</p>
         ${message ? `<p class="ex-detail-feedback" role="status">${message}</p>` : ""}
         ${buttons ? `<div class="ex-choices">${buttons}</div>` : ""}</section>`;
     }
@@ -551,7 +551,11 @@
     const caption = m.scene === "shelf" && m.shelfChanged ? "刚才背光的瓶子已经靠到柜门。地板干着，几个橘色瓶盖却在滴水。" : room.caption;
     const night = ctx.nightSix;
     const next = night ? nightOneGuide(m, night) : nextAction(m);
-    const bookOnCounter = night?.version === 7 && m.scene === "overview";
+    const inV7 = night?.version === 7;
+    const bookOnCounter = inV7 && m.scene === "overview";
+    const back = room.parent ? btn("back",
+      inV7 ? "‹ 返回" : "‹ 返回" + rooms[room.parent].title,
+      `class="ex-back"${inV7 ? ` aria-label="返回${rooms[room.parent].title}"` : ""}`) : "";
     const book = btn("book", night?.version === 7 ? "线索册" : night ? "记忆册" : "线索册",
       `class="${bookOnCounter ? "ex-book-prop" : ""}${m.panel === "book" ? " is-selected" : ""}" aria-pressed="${m.panel === "book"}"`);
     const milestones = night ? [
@@ -565,16 +569,16 @@
       ["收好小票", "核对汽水", m.receipt],
       ["记下工牌", "查看录像", m.solved]
     ];
-    root.innerHTML = `<div class="ex-shell" data-scene="${m.scene}" data-night-six="${Boolean(night)}" data-night-version="${night?.version ?? ""}" data-anomaly="${m.scene === "shelf" && m.shelfChanged}" data-soda="${m.soda}" data-receipt="${m.receipt}" data-frame="${m.frame}">
-      <header class="ex-header"><div><small class="ex-kicker">十一月八日 · 夜班</small><h2 class="ex-title" tabindex="-1">${room.title}</h2></div>
+    root.innerHTML = `<div class="ex-shell" data-scene="${m.scene}" data-night-six="${Boolean(night)}" data-night-version="${night?.version ?? ""}" data-panel="${m.panel}" data-anomaly="${m.scene === "shelf" && m.shelfChanged}" data-soda="${m.soda}" data-receipt="${m.receipt}" data-frame="${m.frame}">
+      <header class="ex-header"><div class="ex-location">${inV7 ? back : ""}<div><small class="ex-kicker">十一月八日 · 夜班</small><h2 class="ex-title" tabindex="-1">${room.title}</h2></div></div>
       <nav class="ex-tools" aria-label="调查记录">${night ? "" : btn("bag", "背包", selected(m.panel === "bag"))}${bookOnCounter ? "" : book}${ctx.revisit ? btn("continue", "回到值班") : ""}</nav></header>
       <div class="ex-layout">
         <div class="ex-main">
           <div class="ex-stage"><div class="ex-art" aria-hidden="true"></div><div class="ex-effects" aria-hidden="true"></div><div class="ex-prop" aria-hidden="true"></div>
             ${bookOnCounter ? book : ""}
             ${night?.version === 7 && ["overview", "door"].includes(m.scene) ? placedUmbrella(night.umbrellaPlacement, night.umbrellaVerified || night.umbrellaPlacement === "ask") : ""}
-            ${night && m.scene === "cctv" && m.panel === "recorder" && night.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
-          <div class="ex-footer">${room.parent ? btn("back", "‹ 返回" + rooms[room.parent].title, 'class="ex-back"') : ""}<span class="ex-caption">${caption}</span></div>
+            ${m.scene === "cctv" && m.panel === "recorder" && night?.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
+          <div class="ex-footer">${inV7 ? "" : back}<span class="ex-caption">${caption}</span></div>
           ${detail(m)}
         </div>
         <aside class="ex-rail" aria-label="第一夜任务栏">

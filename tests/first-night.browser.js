@@ -104,6 +104,11 @@ async (page) => {
   assert(await page.locator(".ex-clue-entry.is-linked").count() === 2, "linked evidence not marked");
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desktop overflow");
   await scene("continue");
+  if (v7) {
+    assert(await page.locator(".v7-door-clock").isVisible(), "door scene should show its clock");
+    assert(!await page.locator(".topbar").isVisible(), "shop navigation obscures the door scene");
+    assert(await page.locator("[data-scene-door]").count() === 0, "the door choice has a duplicate shortcut");
+  }
   assert(await page.locator('[data-visitor-choice="verify"]').count() === 0, "verify without camera");
   await click('[data-visitor-choice="wait"]');
   await click("#continue-after-third-visitor");

@@ -53,6 +53,10 @@ async (page) => {
   await story();
   await scene("go-shelf"); await scene("tidy"); await scene("sort-umbrella"); await scene("sort-lunchbox"); await scene("commit-tidy");
   await scene("back"); await scene("go-till"); await scene("go-cctv"); await scene("recorder"); await scene("camera-compare");
+  if (v7) {
+    assert(await page.locator('[data-inspection="recorder"] .ex-clock-pair').isVisible(), "the camera should show both clocks");
+    assert(!await page.locator(".ex-rail").isVisible(), "the task strip obscures the camera inspection");
+  }
   await scene("book"); await scene("select-camera"); await scene("select-receipt"); await scene("connect");
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile overflow");
   assert(await page.locator('[data-scene-action="continue"]').count() === 0, "door opened from the CCTV room");
