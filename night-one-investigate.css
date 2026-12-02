@@ -134,8 +134,8 @@
 .v7-explore .ex-evidence-detail [data-playing="true"] { --record-playback: url("assets/night-one/controls/monitor-pause.svg"); }
 .v7-explore .ex-evidence-detail [data-scene-action="capture-frame"] { --record-btn: url("assets/night-one/controls/monitor-frame-save.svg"); }
 .v7-explore .ex-evidence-detail [data-scene-action="record-station"] { --record-btn: url("assets/night-one/controls/door-record.svg"); }
-.v7-explore [data-scene-action="evidence-replay"] { --record-btn: url("assets/night-one/controls/monitor-replay.svg"); }
-.v7-explore [data-scene-action="evidence-station"] { --record-btn: url("assets/night-one/controls/door-revisit.svg"); }
+
+
 .v7-explore .ex-record-verdict button { --record-btn: url("assets/night-one/controls/evidence-submit.svg"); }
 
 .ex-visual-evidence { width: 100%; }
@@ -184,3 +184,51 @@
 .v7-explore .ex-detail:has(.ex-visual-evidence) .ex-clue-entries { background: #eee4cf; }
 .v7-explore .ex-detail:has(.ex-visual-evidence) button:focus-visible { outline-color: #e7c38e; }
 .v7-explore .ex-detail:has(.ex-visual-evidence) .ex-record-verdict { color: #f1e6d1; }
+
+.ex-record-stamp {
+  position: absolute;
+  z-index: 2;
+  inset: auto auto 8px 8px;
+  padding: 4px 7px;
+  border: 1px solid #9aab80;
+  border-radius: 3px;
+  background: #18281beb;
+  color: #edf2da;
+  font: 600 12px/1.45 var(--font);
+  font-variant-numeric: tabular-nums;
+}
+
+.v7-explore .ex-evidence-revisit {
+  display: flex;
+  justify-content: flex-end;
+}
+.v7-explore .ex-evidence-revisit button {
+  min-height: 44px;
+  border: 0;
+  padding: 5px 2px 0 10px;
+  background: transparent;
+  color: #382b1d;
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+.v7-explore .ex-evidence-revisit button:hover { color: #654327; }
+.v7-explore .ex-detail .ex-evidence-revisit button:focus-visible {
+  outline: 2px solid #593b22;
+  outline-offset: 0;
+}
+.v7-explore .ex-detail .ex-evidence-feedback {
+  margin: 8px 0 0;
+  border-inline-start: 2px solid #d1b07e;
+  padding: 6px 9px;
+  background: #25332b;
+}
+.v7-explore .ex-evidence-feedback:focus { outline: none; }
+.v7-explore .ex-replay button:disabled {
+  color: #c4c9b3;
+  opacity: .78;
+}
+@media (max-width: 620px) {
+  .ex-evidence-pages { padding-block: 10px 3px; }
+  .ex-evidence-tabs button { flex: 1 1 120px; }
+  .v7-explore .ex-record-verdict { margin-top: 9px; }
+}

@@ -59,6 +59,7 @@ async (page) => {
     assert(!await page.locator(".ex-rail").isVisible(), "the task strip obscures the camera inspection");
     await replay.press("Home");
     await scene("capture-frame");
+    assert((await page.locator('.ex-record-stamp:visible').textContent()).includes('00:16:56'), "the saved frame had no timestamp on the monitor");
     assert(await page.locator('[data-scene-action="compare-ahead"]').count() === 0, "the monitor alone offered an answer");
     await scene("back"); await scene("back"); await scene("go-door"); await scene("station"); await scene("record-station");
     await scene("book"); await scene("evidence-show-camera");
@@ -76,7 +77,14 @@ async (page) => {
     assert(await page.locator('.ex-evidence-page [data-source="station"]').isVisible(), "mobile could not show the physical station");
     await scene("compare-late");
     assert(await page.locator('[data-scene-action="select-camera"]').count() === 0, "an incorrect comparison unlocked the clue");
+    assert(await page.locator('#ex-evidence-feedback:focus').isVisible(), "comparison feedback did not stay by the decision");
     await scene("compare-ahead");
+    await scene("evidence-show-camera");
+    await scene("evidence-replay");
+    await replay.press("Home");
+    assert(await page.locator('[data-scene-action="capture-frame"]').isDisabled(), "a replay could replace verified proof");
+    await scene("book");
+    assert(await page.locator('.ex-evidence-page[data-evidence="camera"] .ex-record-time').textContent() === '00:17:00', "replaying erased the verified frame");
     await scene("select-camera"); await scene("select-receipt"); await scene("connect");
     assert(await page.locator('[data-scene-action="continue"]').count() === 0, "door opened from the CCTV room");
     await scene("back"); await scene("back"); await scene("go-door");
@@ -88,6 +96,7 @@ async (page) => {
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "mobile overflow");
   await scene("continue");
   await click('[data-visitor-choice="verify"]');
+  if (v7) assert(await page.locator(".v7-bell-proof .ex-record-time").textContent() === "00:17:00", "verification did not show the recorded frame");
   await click("#continue-after-third-visitor");
   assert(await original() === base, "replay overwrote original");
   await click("#chapter-replay-active");

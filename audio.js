@@ -11,6 +11,7 @@
   let bgmIndex = 0;
   let chapterAnnouncement = null;
   let shopMood = "normal";
+  let openingRain = null;
   let rainGain, droneGain, musicGain, rainMotion;
   const ambienceNodes = [];
   let volumes = { master: 0.8, bgm: 0.55, sfx: 0.7, muted: false };
@@ -74,8 +75,9 @@
       visitor: [0, 0, 0, 0],
       "visitor-result": [0.019, 0.004, 0.2, 0.005]
     }[shopMood] || [0.035, 0.012, 1, 0.01];
+    const activeLevels = openingRain === null ? levels : [openingRain ? 0.12 : 0, 0, 0, 0];
     [rainGain, droneGain, musicGain, rainMotion].forEach((node, index) => {
-      node.gain.setTargetAtTime(levels[index], context.currentTime, 0.25);
+      node.gain.setTargetAtTime(activeLevels[index], context.currentTime, 0.25);
     });
   }
 
@@ -314,6 +316,10 @@
     startAmbience,
     setShopMood(mood) {
       shopMood = mood;
+      applyShopMood();
+    },
+    setOpeningRain(enabled) {
+      openingRain = enabled;
       applyShopMood();
     },
     fadeAmbience(duration = 1.2) {

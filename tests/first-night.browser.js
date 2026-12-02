@@ -7,7 +7,7 @@ async (page) => {
     assert(await page.locator("#finale-dialog[open]").count() === 0, "story not dismissed");
   }
   async function enter() {
-    if (await page.getByRole("button", {name:"跳过动画"}).isVisible()) await page.getByRole("button", {name:"跳过动画"}).click();
+    if (await page.locator("#opening-skip").isVisible()) await page.locator("#opening-skip").click();
     await click("#continue-game-button");
     await consumeStory();
   }
@@ -18,7 +18,7 @@ async (page) => {
   await page.setViewportSize({width:1366,height:768});
   await page.goto("http://127.0.0.1:8765/index.html");
   await page.emulateMedia({reducedMotion:"reduce"});
-  if (await page.getByRole("button", {name:"跳过动画"}).isVisible()) await page.getByRole("button", {name:"跳过动画"}).click();
+  if (await page.locator("#opening-skip").isVisible()) await page.locator("#opening-skip").click();
   await click("#new-game-button");
   if (await page.locator("#new-game-dialog[open]").count()) await click("#confirm-new-game");
   await consumeStory();
@@ -111,6 +111,7 @@ async (page) => {
   }
   assert(await page.locator('[data-visitor-choice="verify"]').count() === 0, "verify without camera");
   await click('[data-visitor-choice="wait"]');
+  if (v7) assert(await page.locator(".v7-bell-umbrella .ex-left-umbrella").isVisible(), "waiting did not leave a visible umbrella");
   await click("#continue-after-third-visitor");
   await click("#customer-actions button");
   const beforeGift = await get();

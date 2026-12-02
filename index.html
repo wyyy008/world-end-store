@@ -18,19 +18,19 @@
     <link rel="stylesheet" href="exploration.css?v=7.0.4">
     <link rel="stylesheet" href="chapter-transition.css?v=7.0.0">
     <link rel="stylesheet" href="v7.css?v=7.0.4">
-    <link rel="stylesheet" href="opening.css?v=4.4">
-    <link rel="stylesheet" href="night-one.css?v=7.0.5">
-    <link rel="stylesheet" href="night-one-checkout.css?v=7.0.5">
+    <link rel="stylesheet" href="opening.css?v=7.0.6">
+    <link rel="stylesheet" href="night-one.css?v=7.0.6">
+    <link rel="stylesheet" href="night-one-checkout.css?v=7.0.6">
     <link rel="stylesheet" href="night-one-shelf.css?v=7.0.5">
-    <link rel="stylesheet" href="night-one-investigate.css?v=7.0.5">
+    <link rel="stylesheet" href="night-one-investigate.css?v=7.0.6">
     <script src="content.js?v=7.0.0" defer></script>
-    <script src="audio.js?v=7.0.0" defer></script>
-    <script src="scene-manager.js?v=7.0.5" defer></script>
+    <script src="audio.js?v=7.0.6" defer></script>
+    <script src="scene-manager.js?v=7.0.6" defer></script>
     <script src="chapter-transition.js?v=7.0.0" defer></script>
     <script src="chapter-replay.js?v=6.0" defer></script>
-    <script src="game.js?v=7.0.5" defer></script>
+    <script src="game.js?v=7.0.6" defer></script>
     <script src="save-tools.js?v=6.0" defer></script>
-    <script src="opening.js?v=4.1" defer></script>
+    <script src="opening.js?v=7.0.6" defer></script>
   </head>
   <body>
     <svg class="portrait-sprite" aria-hidden="true" focusable="false">
@@ -74,20 +74,19 @@
       <div class="opening-scene">
         <div class="opening-art" aria-hidden="true"></div>
         <div class="opening-shade" aria-hidden="true"></div>
-        <div class="opening-rain" aria-hidden="true"></div>
-        <div class="opening-lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="opening-copy" aria-live="polite">
-          <p class="opening-line opening-line-one">如果你有机会留住一段即将消失的过去，</p>
-          <p class="opening-line opening-line-two">你愿意付出什么代价？</p>
+          <p class="opening-line opening-line-one" hidden>如果你有机会留住一段即将消失的过去，</p>
+          <p class="opening-line opening-line-two" hidden>你愿意付出什么代价？</p>
         </div>
-        <div class="opening-end">
-          <img src="assets/brand-mark.svg" alt="" width="64" height="64">
-          <h2>世界尽头的<br>便利店</h2>
-          <p>EVERY MEMORY HAS A PRICE.</p>
+        <div class="opening-end" hidden>
+          <h2>世界尽头的便利店</h2>
           <button type="button" id="opening-start">开始营业</button>
         </div>
-        <button type="button" class="opening-skip" id="opening-skip">跳过动画</button>
-        <button type="button" class="opening-sound" id="opening-sound">开启雨声</button>
+        <div class="opening-tools">
+          <button type="button" id="opening-sound" aria-pressed="false">开启雨声</button>
+          <button type="button" id="opening-skip">跳过动画</button>
+          <button type="button" id="opening-repeat" hidden>重播</button>
+        </div>
       </div>
     </dialog>
     <section class="title-screen" id="title-screen" aria-labelledby="game-title">

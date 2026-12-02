@@ -116,7 +116,8 @@
 .v7-door-focus #revisit-shop:hover { color: #ffe0ac; }
 .v7-door-focus #continue-after-third-visitor {
   background: #e1c49a url("assets/night-one/controls/evidence-submit.svg") center / 100% 100% no-repeat;
-  color: #211a13;
+  color: #f5e7d0;
+  border-radius: 4px;
 }
 @media (max-width: 600px) {
   .v7-first-night.v7-door-focus .counter-stage:is([data-flow="visitor"], [data-flow="visitor-result"]) {
@@ -129,4 +130,121 @@
 @media (prefers-reduced-motion: reduce) {
   .v7-door-focus .visitor-choices button { transition: none; }
   .v7-door-focus .counter-stage[data-flow="visitor"] { animation: none; }
+}
+
+/* The entrance is staged behind the counter. The frame only moves as she arrives. */
+.v7-first-night .vn-stage[data-v7-umbrella-checkout]:not([data-v7-umbrella-outcome]) .vn-character::before {
+  position: absolute;
+  inset: auto 26% 1% 29%;
+  height: 5%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #27170edb, #2a1c1233 64%, transparent 76%);
+  content: "";
+  pointer-events: none;
+}
+.v7-first-night .vn-stage[data-acheng-entrance="true"] .portrait-art {
+  animation: acheng-clears-door 560ms ease-out both;
+}
+@keyframes acheng-clears-door {
+  0% { transform: translate(-36px, 2px); clip-path: inset(0 53% 0 0); opacity: .65; }
+  55% { clip-path: inset(0 12% 0 0); opacity: 1; }
+  100% { transform: translate(0, 0); clip-path: inset(0); }
+}
+.v7-first-night .vn-stage .v7-umbrella-passed {
+  z-index: 8;
+  pointer-events: none;
+  animation: umbrella-leaves-counter 360ms ease-out both;
+}
+.v7-door-after-handoff { animation: door-after-handoff 360ms ease-out both; }
+@keyframes umbrella-leaves-counter {
+  0% { transform: translate(0, 0); opacity: 1; }
+  57% { transform: translate(28cqw, -20px) rotate(-8deg); opacity: 1; }
+  100% { transform: translate(32cqw, -34px) rotate(-10deg); opacity: 0; visibility: hidden; }
+}
+@keyframes door-after-handoff {
+  0%, 55% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Each answer leaves its own visible trace at the door. */
+.v7-bell-door-light {
+  position: absolute;
+  inset: 24% auto 22% 13%;
+  width: 12%;
+  background: linear-gradient(98deg, #1417158c 0%, #c9a7790d 39%, #f3d3a287 46%, #bb926113 53%, transparent 75%);
+  clip-path: polygon(16% 0, 44% 3%, 82% 99%, 24% 100%);
+  animation: bell-trace-appear 270ms ease-out both;
+}
+.v7-bell-water i {
+  position: absolute;
+  width: var(--water-width, 3.3%);
+  height: var(--water-height, 4.7%);
+  left: var(--water-x);
+  bottom: var(--water-y);
+  transform: rotate(var(--water-angle, -23deg)) skewX(-11deg) scaleY(.69);
+  background:
+    radial-gradient(ellipse 42% 34% at 45% 31%, #202529e6 27%, #192025cf 69%, #d8ad6750 84%, transparent 99%),
+    radial-gradient(ellipse 29% 19% at 55% 79%, #192127e0 34%, #202622a0 73%, #c0904f43 86%, transparent 99%);
+  animation: bell-trace-appear 220ms ease-out var(--water-delay, 0ms) both;
+}
+.v7-bell-water i:nth-child(1) { --water-x: 23%; --water-y: 2%; }
+.v7-bell-water i:nth-child(2) { --water-x: 30%; --water-y: 10%; --water-width: 2.8%; --water-height: 4%; --water-angle: -36deg; --water-delay: 45ms; }
+.v7-bell-water i:nth-child(3) { --water-x: 34%; --water-y: 17%; --water-width: 2.4%; --water-height: 3.2%; --water-delay: 90ms; }
+.v7-bell-water i:nth-child(4) { --water-x: 39%; --water-y: 24%; --water-width: 2%; --water-height: 2.5%; --water-angle: -43deg; --water-delay: 135ms; }
+@keyframes bell-trace-appear {
+  from { opacity: .22; }
+  to { opacity: 1; }
+}
+.v7-bell-umbrella {
+  position: absolute;
+  inset: 0;
+}
+.v7-bell-umbrella .ex-left-umbrella {
+  left: 22%;
+  top: 94%;
+  width: clamp(60px, 13%, 109px);
+  animation: bell-umbrella-settles 340ms ease-out both;
+}
+.v7-bell-umbrella .ex-left-umbrella::before {
+  background: url("assets/night-one/props/umbrella.webp") center / 100% 100% no-repeat;
+  clip-path: none;
+}
+@keyframes bell-umbrella-settles {
+  0% { transform: translate(-98%, -10%) rotate(calc(var(--v7-umbrella-angle) + 13deg)); }
+  70% { transform: translate(-98%, -10%) rotate(calc(var(--v7-umbrella-angle) - 2deg)); }
+  100% { transform: translate(-98%, -10%) rotate(var(--v7-umbrella-angle)); }
+}
+.v7-door-focus .v7-bell-proof {
+  display: grid;
+  grid-template-columns: minmax(140px, 230px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  margin-block: 9px 14px;
+}
+.v7-bell-proof .ex-recording {
+  background: #211a13;
+  padding: 5px;
+  border: 2px solid #ab8b59;
+  border-radius: 3px;
+}
+.v7-bell-proof .ex-record-caption { font-size: 12px; }
+@media (max-width: 620px) {
+  .v7-door-focus .v7-bell-proof { grid-template-columns: minmax(122px, 46%) minmax(0, 1fr); }
+  .v7-door-focus .v7-bell-proof blockquote { margin: 0; font-size: 12px; }
+  .v7-bell-umbrella .ex-left-umbrella { left: 27%; width: 22%; }
+}
+.reduce-motion .v7-first-night .vn-stage[data-acheng-entrance="true"] .portrait-art,
+.reduce-motion .v7-first-night .vn-stage .v7-umbrella-passed,
+.reduce-motion :is(.v7-door-after-handoff, .v7-bell-door-light, .v7-bell-water i, .v7-bell-umbrella .ex-left-umbrella) {
+  animation: none;
+}
+.reduce-motion .vn-stage .v7-umbrella-passed { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .v7-first-night .vn-stage[data-acheng-entrance="true"] .portrait-art,
+  .v7-first-night .vn-stage .v7-umbrella-passed,
+  :is(.v7-door-after-handoff, .v7-bell-door-light, .v7-bell-water i, .v7-bell-umbrella .ex-left-umbrella) {
+    animation: none;
+  }
+  .vn-stage .v7-umbrella-passed { visibility: hidden; }
 }
