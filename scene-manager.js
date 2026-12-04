@@ -83,7 +83,7 @@
   let selectedClues = [];
   let replayTimer = 0;
   let activeEvidence = "camera";
-  let evidenceFeedback = "";
+  let evidenceFeedback = null;
   const opening = () => ctx.nightSix?.version === 7 && ctx.nightSix.phase === "opening";
   const reduced = () => document.body.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const roomArt = {
@@ -191,7 +191,7 @@
     timer = 0;
     ctx = null;
     message = "";
-    evidenceFeedback = "";
+    evidenceFeedback = null;
     selectedClues = [];
     activeEvidence = "camera";
   }
@@ -239,7 +239,11 @@
       ...towardNightOne(m, "shelf", "tidy", "整理陈列"),
       title: "理一理临窗货架", text: "扎好散开的伞带，把饭盒的标签转过来。"
     };
-    if (night.version === 7 && !night.clues.includes("camera") && m.cameraFrame !== null) {
+    if (night.version === 7 && !night.clues.includes("camera") && (m.cameraFrame !== null || m.stationLogged)) {
+      if (m.cameraFrame === null) return {
+        ...towardNightOne(m, "cctv", "recorder", "翻看门口录像"),
+        title: "找同一处站台", text: "刚记下的是从门里看到的。收银台后有台录像机，也照着那排长椅。"
+      };
       if (!m.stationLogged) return {
         ...towardNightOne(m, "door", "station", "观察站台"),
         title: "到店门看看", text: "录像已存一帧。隔着玻璃也能看到同一个站台。"
@@ -422,9 +426,11 @@
   function recording(source, time, silhouette, savedTime = "") {
     const isCamera = source === "camera";
     const sourceName = isCamera ? "监控录像" : "店门现场";
+    const timestamp = `<time class="ex-record-time">${time}</time>`;
     return `<figure class="ex-recording" data-source="${source}" data-recorded-anomaly="${silhouette}">
-      <figcaption class="ex-record-caption"><span>${sourceName}</span><time class="ex-record-time">${time}</time></figcaption>
+      <figcaption class="ex-record-caption"><span>${sourceName}</span>${isCamera ? '<small class="ex-channel">CAM 01</small>' : timestamp}</figcaption>
       <div class="ex-record-picture">
+        ${isCamera ? timestamp : ""}
         ${savedTime ? `<span class="ex-record-stamp"${savedTime === time ? "" : " hidden"}>已保存 · ${savedTime}</span>` : ""}
         <div class="ex-record-world">
           <img class="ex-record-station" src="assets/night-one/scenery/station.jpg" alt="便利店玻璃外的公交站台与长椅" decoding="async">
@@ -439,16 +445,16 @@
     return recording("camera", replayTime(model.cameraFrame), true);
   }
 
-  function evidencePage(source, frame) {
+  function evidencePage(source, frame, showRevisit = true) {
     const isCamera = source === "camera";
     const name = isCamera ? "监控录像" : "店门现场";
     const time = isCamera ? replayTime(frame) : stationTime;
     return `<div class="ex-evidence-page${activeEvidence === source ? " is-facing" : ""}" data-evidence="${source}">
       ${frame !== null ? recording(source, time, isCamera && frame === replayEnd) :
         `<div class="ex-record-empty"><strong>${name}</strong><span>尚未留下记录</span></div>`}
-      <footer class="ex-evidence-revisit">
+      ${showRevisit ? `<footer class="ex-evidence-revisit">
         ${isCamera ? btn("evidence-replay", frame !== null ? "回看录像" : "去监控室") : btn("evidence-station", frame !== null ? "再看现场" : "去店门")}
-      </footer>
+      </footer>` : ""}
     </div>`;
   }
 
@@ -461,16 +467,18 @@
     const cameraTab = btn("evidence-show-camera", "监控录像", selected(activeEvidence === "camera"));
     const stationTab = btn("evidence-show-station", "店门现场", selected(activeEvidence === "station"));
     const both = m.cameraFrame !== null && m.stationLogged;
-    const decision = both && canCompareEvidence(night) ? `<div class="ex-record-verdict">
-      <strong>哪一边先拍到站台上的变化？</strong>
+    const needsNewFrame = evidenceFeedback?.retry === true && both && canCompareEvidence(night);
+    const decision = both && canCompareEvidence(night) && !needsNewFrame ? `<div class="ex-record-verdict">
+      <strong>两张画面里，你看见了什么？</strong>
       <div class="ex-record-actions">
-        ${btn("compare-ahead", "监控录像先一步")} ${btn("compare-late", "店门现场先一步")} ${btn("compare-same", "两边没有不同")}
+        ${btn("compare-ahead", "只有录像里有人")} ${btn("compare-late", "只有店门外有人")} ${btn("compare-same", "两边的站台都空着")}
       </div></div>` : "";
     return `<div class="ex-visual-evidence">
       <div class="ex-evidence-tabs" role="group" aria-label="切换对照画面">${cameraTab}${stationTab}</div>
-      <div class="ex-evidence-pages">${evidencePage("camera", m.cameraFrame)}${evidencePage("station", m.stationLogged ? stationTime : null)}</div>
+      <div class="ex-evidence-pages">${evidencePage("camera", m.cameraFrame, !needsNewFrame)}${evidencePage("station", m.stationLogged ? stationTime : null)}</div>
       ${decision}
-      ${evidenceFeedback ? `<p class="ex-detail-feedback ex-evidence-feedback" id="ex-evidence-feedback" role="status" tabindex="-1">${evidenceFeedback}</p>` : ""}
+      ${evidenceFeedback ? `<p class="ex-detail-feedback ex-evidence-feedback" id="ex-evidence-feedback" role="status" tabindex="-1">${evidenceFeedback.text}</p>` : ""}
+      ${needsNewFrame ? `<div class="ex-record-actions ex-retry-frame">${btn("evidence-replay", "回放 · 换一帧")}</div>` : ""}
     </div>`;
   }
 
@@ -584,7 +592,7 @@
       return true;
     }
     if (action === "evidence-replay" || action === "evidence-station") {
-      evidenceFeedback = "";
+      evidenceFeedback = null;
       if (action === "evidence-replay") navigate("cctv", "recorder");
       else navigate("door", "station");
       return true;
@@ -592,13 +600,16 @@
     if (!["compare-ahead", "compare-late", "compare-same"].includes(action)) return false;
     if (m.cameraFrame === null || !m.stationLogged || !canCompareEvidence(night)) return true;
     if (m.cameraFrame !== replayEnd || action !== "compare-ahead") {
-      evidenceFeedback = m.cameraFrame !== replayEnd ? "这一帧还看不出站台的变化。也许录像里还有别的画面。" : "再看看两份记录里的长椅和时间。";
-      finish("compare-records", "", "blocked");
+      const bothEmpty = m.cameraFrame !== replayEnd && action === "compare-same";
+      evidenceFeedback = bothEmpty
+        ? {text: "对，两张里长椅前都空着。小票上那个时间，还在这帧后面。", retry: true}
+        : {text: "再对一眼长椅前的地面。两张照片可以来回看。"};
+      finish("compare-records", "", bothEmpty ? "page" : "blocked");
       ctx.root.querySelector("#ex-evidence-feedback")?.focus();
       return true;
     }
     message = "";
-    evidenceFeedback = "对上了。录像里的站台已经有人，店门外还空着。";
+    evidenceFeedback = {text: "录像里的人正对着店门。你看了眼玻璃外，那里还空着。"};
     night.onClue("camera");
     ctx.root.querySelector("#ex-evidence-feedback")?.focus();
     return true;
@@ -846,7 +857,7 @@
           ${detail(m)}
         </div>
         <aside class="ex-rail" aria-label="第一夜任务栏">
-          <div class="ex-note-heading"><span class="ex-rail-kicker">值班手记</span><small>${night?.phase === "shelf" ? `剩余 ${night.time} 格` : "雾港 · 11/08"}</small></div>
+          <div class="ex-note-heading"><span class="ex-rail-kicker">${inV7 ? "夜班便签" : "值班手记"}</span><small${inV7 && night.phase !== "shelf" ? ' class="ex-night-date"' : ""}>${night?.phase === "shelf" ? `剩余 ${night.time} 格` : "雾港 · 11/08"}</small></div>
           <ol class="ex-progress">${milestones.map(([finished, pending, done], index) =>
             `<li class="${done ? "is-done" : index === milestones.findIndex(([, , complete]) => !complete) ? "is-current" : ""}"${!done && index === milestones.findIndex(([, , complete]) => !complete) ? ' aria-current="step"' : ""}><span aria-hidden="true">${done ? "✓" : ""}</span>${done ? finished : pending}</li>`).join("")}</ol>
           <div class="ex-current"><strong>${night ? next.title : ctx.revisit ? "翻翻之前记下的事" : tasks[phase(m)][0]}</strong><p>${night ? next.text : nextInstruction(m)}</p>
@@ -897,7 +908,7 @@
       m.scene = next;
       m.panel = panel;
       message = "";
-      evidenceFeedback = "";
+      evidenceFeedback = null;
       prepareNearby(m);
       if (next === "shelf" && m.guestDone && !m.shelfChanged) {
         m.shelfChanged = true;
@@ -953,7 +964,7 @@
   function closeDetail() {
     stopReplay();
     const panel = ctx.model.panel;
-    evidenceFeedback = "";
+    evidenceFeedback = null;
     ctx.model.panel = "";
     message = "";
     save("inspect");

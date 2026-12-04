@@ -222,6 +222,7 @@
   padding: 6px 9px;
   background: #25332b;
 }
+.v7-explore .ex-retry-frame button { --record-btn: url("assets/night-one/controls/monitor-replay.svg"); }
 .v7-explore .ex-evidence-feedback:focus { outline: none; }
 .v7-explore .ex-replay button:disabled {
   color: #c4c9b3;

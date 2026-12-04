@@ -52,7 +52,16 @@ async (page) => {
   await click("#trade-continue");
   await story();
   await scene("go-shelf"); await scene("tidy"); await scene("sort-umbrella"); await scene("sort-lunchbox"); await scene("commit-tidy");
-  await scene("back"); await scene("go-till"); await scene("go-cctv"); await scene("recorder");
+  await scene("back");
+  if (v7) {
+    await scene("go-door"); await scene("station"); await scene("record-station"); await scene("detail-close");
+    assert(await page.locator(".ex-current strong").textContent() === "找同一处站台", "station-first path lost the recorder lead");
+    assert(await page.locator(".ex-next-button").getAttribute("data-scene-action") === "back", "station-first guide did not lead back through the store");
+    await scene("book");
+    assert(await page.locator('[data-scene-action="compare-ahead"]').count() === 0, "the station alone offered an answer");
+    await scene("detail-close"); await scene("back");
+  }
+  await scene("go-till"); await scene("go-cctv"); await scene("recorder");
   if (v7) {
     const replay = page.locator(".ex-replay-range");
     assert(await replay.isVisible(), "monitor has no seek control");
@@ -60,13 +69,16 @@ async (page) => {
     await replay.press("Home");
     await scene("capture-frame");
     assert((await page.locator('.ex-record-stamp:visible').textContent()).includes('00:16:56'), "the saved frame had no timestamp on the monitor");
-    assert(await page.locator('[data-scene-action="compare-ahead"]').count() === 0, "the monitor alone offered an answer");
-    await scene("back"); await scene("back"); await scene("go-door"); await scene("station"); await scene("record-station");
     await scene("book"); await scene("evidence-show-camera");
     const camera = page.locator('.ex-evidence-page [data-source="camera"]');
     assert(await camera.isVisible(), "mobile could not show the recorded camera frame");
     await scene("compare-ahead");
     assert(await page.locator('[data-scene-action="select-camera"]').count() === 0, "an empty camera frame unlocked the clue");
+    await scene("evidence-show-station");
+    await scene("compare-same");
+    assert((await page.locator("#ex-evidence-feedback:focus").textContent()).includes("长椅前都空着"), "a true observation of two empty frames was rejected");
+    assert(await page.locator('[data-scene-action="select-camera"]').count() === 0, "matching two empty pictures unlocked the clue");
+    assert(await page.locator('[data-scene-action="evidence-replay"]:visible').count() === 1, "the station page had no direct way to replace the empty frame");
     await scene("evidence-replay");
     await replay.press("End");
     await scene("capture-frame");

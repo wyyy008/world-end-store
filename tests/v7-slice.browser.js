@@ -48,8 +48,13 @@ async (sourcePage) => {
 
     async function reloadAndContinue() {
       await page.reload();
-      if (await page.locator("#opening-skip").isVisible()) await click("#opening-skip");
-      await click("#continue-game-button");
+      const resume = page.getByRole("button", {name: "继续游戏", exact: true});
+      assert(await page.locator("#opening-film").getAttribute("data-phase") === "title",
+        "a returning player had to wait through the opening");
+      assert(await resume.getAttribute("aria-describedby") === "opening-bookmark",
+        "the opening did not identify the saved journey");
+      await activate(resume);
+      assert(!await page.locator("#new-game-dialog").isVisible(), "the main opening action offered to overwrite a save");
     }
 
     async function setGuide(mode) {
@@ -104,6 +109,8 @@ async (sourcePage) => {
         await activate(door);
       }
       await scan("umbrella").waitFor();
+      assert((await page.locator(".pos-display").innerText()).includes("待扫码"),
+        "the idle register does not show what it is waiting for");
       assert(!(await change(30).isVisible()), "change is available before scanning items");
       const scanOrder = choice === "boundary" ? ["bag", "coffee", "umbrella"] : ["umbrella", "coffee", "bag"];
       await activate(scan(scanOrder[0]));
@@ -111,15 +118,35 @@ async (sourcePage) => {
       assert((await page.locator(".pos-display").innerText()).includes(choice === "boundary" ? "¥4" : "¥10"),
         "the display did not register the first item");
       if (choice === "ask") {
+        // A saved game should bypass the film even with full motion enabled.
+        await page.emulateMedia({reducedMotion: "no-preference"});
         await reloadAndContinue();
+        await page.emulateMedia({reducedMotion: "reduce"});
         assert(await page.locator("[data-v7-tray-item]").count() === 1, "the scanned prop was lost after refresh");
       }
       for (const id of scanOrder.slice(1)) await activate(scan(id));
       const trayOrder = await page.locator("[data-v7-tray-item]").evaluateAll(items => items.map(item => item.dataset.v7TrayItem));
       assert(trayOrder.join() === scanOrder.join(), "the tray did not keep the order in which goods were scanned");
+      const slip = page.locator(".counter-slip");
+      const slipLines = () => slip.locator("[data-receipt-line]").evaluateAll(rows => rows.map(row => [row.dataset.receiptLine, row.querySelector("b").textContent]));
+      const prices = { umbrella: "¥10", coffee: "¥6", bag: "¥4" };
+      assert(JSON.stringify(await slipLines()) === JSON.stringify(scanOrder.map(id => [id, prices[id]])), "the till slip does not match the scanned items and prices");
+      const slipBox = await slip.boundingBox();
+      const sceneBox = await page.locator("#counter-stage").boundingBox();
+      assert(touch ? slipBox.y >= sceneBox.y + sceneBox.height - 1 : slipBox.x >= sceneBox.x + sceneBox.width - 1,
+        "the till slip covers the countertop");
       assert((await page.locator(".pos-display").innerText()).includes("¥20"), "the display did not total the items");
       assert(!(await receipt.isVisible()) && !(await change(30).isVisible()), "receipt or change appeared before payment");
-      await activate(tender);
+      const cashFace = tender.locator("img");
+      assert(await cashFace.evaluate(image => {
+        const box = image.getBoundingClientRect();
+        return document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.closest("[data-v7-tender]") === image.parentElement;
+      }), "the banknote on the counter cannot be picked up directly");
+      const hitArea = await tender.boundingBox();
+      assert(hitArea.width >= 44 && hitArea.height >= 44, "the offered banknote has a small touch target");
+      assert(await tender.evaluate(button => button === document.activeElement), "the scanner did not hand keyboard focus to the banknote");
+      if (touch) await cashFace.tap();
+      else await tender.press("Enter");
       await change(30).waitFor();
       assert(economy(await save()) === economy(initial), "receiving tender settled the transaction prematurely");
 
@@ -141,6 +168,8 @@ async (sourcePage) => {
         await change(30).dblclick();
       }
       await receipt.waitFor();
+      assert((await slip.innerText()).includes("已结清") && !(await slip.innerText()).includes("00:17"),
+        "the store copy should record settlement and leave the printed anomaly for inspection");
       const paid = await save();
       assert(paid.time === initial.time && paid.cash === initial.cash + 20 && paid.transactions.length === 1,
         "first sale settled twice or consumed an action slot");
@@ -155,6 +184,8 @@ async (sourcePage) => {
       }
       await activate(receipt);
       await collect.waitFor();
+      assert(JSON.stringify(await slipLines()) === JSON.stringify(scanOrder.map(id => [id, prices[id]])),
+        "the customer receipt lost the scan order or prices");
       const inspected = await save();
       assert(inspected.firstNightExperience.receiptRead && !inspected.flags.futureReceiptFound, "viewing the receipt filed it too early");
       const documentText = await page.locator("#customer-scene").innerText();

@@ -10,7 +10,7 @@ if ($currentBranch -ne "main") {
 }
 $destAssets = Join-Path $dest "assets"
 $scripts = @("content.js", "audio.js", "game.js", "save-tools.js", "scene-manager.js", "chapter-transition.js", "chapter-replay.js", "opening.js")
-$releaseFiles = @("index.html", "styles.css", "exploration.css", "chapter-transition.css", "opening.css", "v7.css", "night-one.css", "night-one-checkout.css", "night-one-shelf.css", "night-one-investigate.css", "README.md", "FIRST_NIGHT_V3.md", "FIRST_NIGHT_V4.md", "publish.ps1") + $scripts
+$releaseFiles = @("index.html", "styles.css", "exploration.css", "chapter-transition.css", "opening.css", "v7.css", "night-one.css", "night-one-checkout.css", "night-one-shelf.css", "night-one-investigate.css", "night-one-explore.css", "README.md", "FIRST_NIGHT_V3.md", "FIRST_NIGHT_V4.md", "publish.ps1") + $scripts
 
 # Bust browser caches for the app's local CSS/JS on every publish.
 $indexPath = Join-Path $dest "index.html"
@@ -18,7 +18,7 @@ $cacheStamp = Get-Date -Format "yyyyMMddHHmmss"
 $indexHtml = Get-Content -LiteralPath $indexPath -Raw -Encoding UTF8
 $indexHtml = [regex]::Replace(
   $indexHtml,
-  '((?:styles|exploration|chapter-transition|opening|v7|night-one(?:-checkout|-shelf|-investigate)?)\.css|(?:content|audio|game|save-tools|scene-manager|chapter-transition|chapter-replay|opening)\.js)(\?v=[^"]*)?',
+  '((?:styles|exploration|chapter-transition|opening|v7|night-one(?:-checkout|-shelf|-investigate|-explore)?)\.css|(?:content|audio|game|save-tools|scene-manager|chapter-transition|chapter-replay|opening)\.js)(\?v=[^"]*)?',
   '$1?v=' + $cacheStamp
 )
 Set-Content -LiteralPath $indexPath -Value $indexHtml -Encoding UTF8 -NoNewline

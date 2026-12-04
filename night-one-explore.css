@@ -1,0 +1,266 @@
+/* First-night field desk. Hotspots stay in the illustration's own coordinate space. */
+.v7-explore {
+  --explore-floor: #181e1b;
+  --explore-width: min(1280px, 100%);
+  --explore-gutter: clamp(12px, 3vw, 42px);
+}
+.v7-explore:has(.ex-shell:not([data-scene="overview"])) {
+  --explore-width: min(1220px, max(880px, calc((100svh - 180px) * 1.5 + 228px)));
+}
+.v7-explore .ex-title {
+  color: #f2e9d4;
+  font: 600 clamp(19px, 2vw, 28px)/1.3 var(--ex-serif);
+}
+.v7-explore .ex-stage {
+  border-color: #655c47;
+  box-shadow: 0 1px 0 #070c09, 0 6px 16px -12px #050806;
+}
+.v7-explore .ex-footer { padding-block: 8px 0; }
+.v7-explore .ex-caption { color: #c4bcaa; }
+.v7-explore .ex-rail {
+  position: relative;
+  top: auto;
+  margin: 0;
+  padding: 17px 15px 13px;
+  border: 0;
+  border-inline-start: 5px solid #85674b;
+  border-radius: 1px 2px 0 0;
+  background: linear-gradient(95deg, #c6b89b 0, #e6ddc4 5%, #e0d5bb 86%, #d9cdb0);
+  color: #332d23;
+  box-shadow: 0 3px 0 -1px #aa9d83, 0 5px 0 -1px #685f50, 0 8px 14px -10px #020705;
+}
+.v7-explore .ex-rail::before,
+.v7-explore .ex-rail::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.v7-explore .ex-rail::before {
+  top: -1px;
+  width: 39px;
+  height: 7px;
+  border: 1px solid #494942;
+  border-radius: 2px 2px 1px 1px;
+  background: linear-gradient(#666b60, #b6b6a9 35%, #53564c 65%, #828477);
+  box-shadow: 0 2px 1px #50442e40;
+}
+.v7-explore .ex-rail::after {
+  top: -7px;
+  width: 16px;
+  height: 8px;
+  border: 2px solid #b6b6a9;
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+}
+.v7-explore aside.ex-rail .ex-note-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid #b0a58c;
+}
+.v7-explore .ex-rail-kicker { color: #57503e; font: 600 12px/1.4 var(--font); letter-spacing: .09em; }
+.v7-explore .ex-note-heading small { color: #625b49; font-variant-numeric: tabular-nums; }
+.v7-explore .ex-note-heading .ex-night-date {
+  padding: 1px 4px;
+  border: 1px solid #a77b60;
+  color: #7a4836;
+  font-size: 11px;
+  line-height: 1.35;
+  transform: rotate(-2deg);
+}
+.v7-explore .ex-current { display: block; }
+.v7-explore .ex-current strong {
+  margin: 11px 0 4px;
+  color: #312a20;
+  font: 600 21px/1.35 var(--ex-serif);
+}
+.v7-explore .ex-rail .ex-current p {
+  display: block;
+  margin: 0 0 12px;
+  color: #4e4738;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.v7-explore .ex-current .ex-next-button {
+  width: 100%;
+  min-height: 44px;
+  background-color: #34463b;
+  border: 1px solid #26372f;
+  border-radius: 2px;
+  color: #faf0d7;
+}
+.v7-explore .ex-current .ex-hint-button {
+  min-width: 44px;
+  padding: 5px 2px;
+  color: #4c4838;
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.v7-explore .ex-rail .ex-hint:not(:empty),
+.v7-explore .ex-rail .ex-notice { color: #3e392c; border-color: #968a72; }
+.v7-explore .ex-rail button:focus-visible { outline: 2px solid #63472e; outline-offset: 2px; }
+
+@media (min-width: 860px) {
+  .v7-explore .ex-layout:not(:has(.ex-detail)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(182px, 15.1vw, 205px);
+    align-items: start;
+    gap: clamp(12px, 1.45vw, 20px);
+  }
+  .v7-explore .ex-layout:has(.ex-detail):not(:has(.ex-evidence-detail,.ex-visual-evidence)) .ex-rail {
+    max-width: 440px;
+    margin-top: 12px;
+  }
+}
+
+/* Both photos share an identical aperture. A folded binding and double page edge
+   surround the originals without cropping the ground or the clock. */
+.v7-explore .ex-detail:has(.ex-visual-evidence) {
+  border: 1px solid #66634f;
+  border-inline-start: 6px solid #70533d;
+  border-radius: 3px 7px 4px 2px;
+  background: #29352b;
+  box-shadow: 2px 2px #ada48b, 4px 4px #524c3c;
+}
+.v7-explore .ex-detail:has(.ex-visual-evidence) > header { border-bottom: 1px solid #5e6655; padding-bottom: 5px; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) h3 { font: 600 23px/1.35 var(--ex-serif); color: #f2ead6; }
+.v7-explore .ex-evidence-pages {
+  position: relative;
+  background: #d3c2a1 url("assets/night-one/paper/notebook-open.webp") center / 100% 134%;
+  border: 1px solid #8b7b5e;
+  border-radius: 2px 7px 4px 3px;
+  box-shadow: 0 2px #9c9278, 0 3px #584f40;
+  padding: clamp(9px, 1.6vw, 22px);
+  gap: clamp(17px, 3.2vw, 44px);
+}
+.v7-explore .ex-evidence-pages::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 12px;
+  transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, #493b2344 44%, #ede2c933 52%, transparent);
+  pointer-events: none;
+}
+.v7-explore .ex-evidence-page .ex-recording {
+  padding: 5px;
+  background: #f5eddb;
+  box-shadow: 0 1px 4px #32241375;
+}
+.v7-explore .ex-evidence-page .ex-record-caption { padding: 0 0 4px; }
+.v7-explore .ex-evidence-page .ex-record-caption span,
+.v7-explore .ex-evidence-page .ex-record-caption time {
+  padding: 2px 3px; background: transparent; color: #443d31;
+}
+.ex-recording[data-source="camera"] .ex-channel {
+  color: #d3dccb;
+  font: 600 11px/1.4 ui-monospace, monospace;
+  letter-spacing: .09em;
+}
+.v7-explore .ex-evidence-page .ex-recording[data-source="camera"] {
+  background: #2e3931;
+  box-shadow: 0 1px 4px #32241375, inset 0 0 0 1px #505b4d;
+}
+.v7-explore .ex-evidence-page .ex-recording[data-source="camera"] .ex-record-caption span { color: #e4e6d5; }
+.ex-recording[data-source="camera"] .ex-record-time {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 9px;
+  padding: 2px 5px;
+  color: #ecf3de;
+  background: #102318e8;
+  border-inline-start: 2px solid #a7b9a0;
+  font: 600 clamp(12px, 1.1vw, 15px)/1.2 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+  pointer-events: none;
+}
+.ex-recording[data-source="camera"] .ex-record-picture::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 7px;
+  border: 1px solid #d8e9d2a8;
+  mask:
+    linear-gradient(#000 0 0) top left / 12px 10px,
+    linear-gradient(#000 0 0) bottom right / 12px 10px;
+  mask-repeat: no-repeat;
+  pointer-events: none;
+}
+.v7-explore .ex-record-verdict strong { display: block; font: 600 17px/1.5 var(--ex-serif); }
+.v7-explore .ex-record-verdict .ex-record-actions button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-inline: 13px;
+  border: 1px solid #a7987d;
+  border-inline-start: 3px solid #887557;
+  border-radius: 2px;
+  background: #e4dac1;
+  color: #393327;
+  text-align: start;
+}
+.v7-explore .ex-record-verdict .ex-record-actions button::before {
+  content: "";
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border: 1px solid #75694e;
+  border-radius: 50%;
+}
+.v7-explore .ex-record-verdict .ex-record-actions button:is(:focus-visible,:active)::before {
+  background: #485746;
+  box-shadow: inset 0 0 0 2px #ece4ce;
+}
+.v7-explore .ex-evidence-revisit button { min-width: 52px; }
+.v7-explore .ex-detail .ex-evidence-link-heading { margin-bottom: 0; color: #efe4ca; }
+.v7-explore .ex-detail:has(.ex-visual-evidence) .ex-clue-entries { margin-top: 0; }
+
+@media (max-width: 859px) {
+  .v7-explore .ex-shell[data-panel=""] { min-height: auto; }
+  .v7-explore .ex-shell[data-panel=""] .ex-layout { display: block; }
+  .v7-explore .ex-shell .ex-rail,
+  .v7-explore .ex-shell[data-panel=""] .ex-rail { margin: 12px 0 4px; }
+  .v7-explore .ex-rail .ex-current {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(92px, auto);
+    align-items: center;
+    gap: 3px 10px;
+  }
+  .v7-explore .ex-current strong { grid-column: 1; margin: 7px 0 0; font-size: 18px; }
+  .v7-explore .ex-rail .ex-current p { grid-column: 1; margin: 0; font-size: 13px; }
+  .v7-explore .ex-current .ex-next-button { grid-column: 2; grid-row: 1/3; width: auto; max-width: 12em; }
+  .v7-explore .ex-current .ex-hint-button { grid-column: 1; justify-self: start; }
+  .v7-explore .ex-main:has(.ex-detail):not(:has(.ex-evidence-detail,.ex-visual-evidence)) { display: flex; flex-direction: column; }
+  .v7-explore .ex-main:has(.ex-detail):not(:has(.ex-evidence-detail,.ex-visual-evidence)) .ex-detail { order: -1; margin: 0 0 9px; }
+}
+@media (max-width: 620px) {
+  .v7-explore .ex-evidence-pages {
+    padding: 6px 6px 0 9px;
+    border-inline-start: 4px solid #8b7653;
+    background-size: 210% 134%;
+    background-position: 0 center;
+  }
+  .v7-explore .ex-evidence-pages::after { content: none; }
+  .v7-explore .ex-evidence-page .ex-recording { padding: 3px; }
+  .v7-explore .ex-evidence-tabs { gap: 3px; margin-bottom: 0; }
+  .v7-explore .ex-evidence-tabs button {
+    border: 1px solid #8c816a;
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+    background: #39463c;
+    color: #f1ecdd;
+  }
+  .v7-explore .ex-evidence-tabs button.is-selected {
+    border-color: #c0b097;
+    background: #ded1b0;
+    color: #302c22;
+    box-shadow: inset 0 3px #886343;
+  }
+  .v7-explore .ex-main:has(.ex-visual-evidence) .ex-detail { padding: 6px; }
+  .v7-explore .ex-main:has(.ex-visual-evidence) .ex-detail > header { margin-bottom: 4px; }
+}

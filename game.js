@@ -740,6 +740,21 @@ function hasPlayableSave(saved = readSavedState()) {
   ));
 }
 
+function savedJourneyBookmark(saved, night) {
+  if (saved.reading?.kind === "prologue") return "序章 · 从上次读到的地方继续";
+  if (saved.reading?.kind === "past") return `人物过去 · ${CONTENT.characterArcs[saved.reading.arc].name}`;
+  const place = `第 ${night.number} 夜 · ${night.place}`;
+  if (saved.nightClosed || saved.finished || saved.reading || saved.nightIndex !== 0) return place;
+  const shift = saved.firstNightExperience;
+  if (shift.rules !== 7) return place;
+  if (shift.phase === "sale") {
+    if (shift.tenderReceived) return "第 1 夜 · 柜台找零";
+    return `第 1 夜 · 收银台 · 已扫 ${shift.scanned.length}/${FIRST_SALE_ITEMS.length} 件`;
+  }
+  if (shift.phase === "receipt") return "第 1 夜 · 柜台小票";
+  return place;
+}
+
 function renderTitleScreen() {
   updateSaveStatus();
   const saved = readSavedState();
@@ -747,6 +762,15 @@ function renderTitleScreen() {
   const night = playable ? nightAtIndex(saved.nightIndex, saved.route) : CONTENT.firstNight;
   preloadNightOpeningArt(night);
   elements.continueGameButton.disabled = !playable;
+  elements.continueGameButton.hidden = !playable && saveStatus.ok;
+  const primary = playable ? elements.continueGameButton : elements.newGameButton;
+  const secondary = playable ? elements.newGameButton : elements.continueGameButton;
+  primary.classList.add("primary-button");
+  primary.classList.remove("secondary-button");
+  secondary.classList.add("secondary-button");
+  secondary.classList.remove("primary-button");
+  if (primary.parentElement.firstElementChild !== primary) primary.parentElement.prepend(primary);
+  document.querySelector("#new-game-label").textContent = playable ? "重新开始" : "推门进去";
   elements.newGameMeta.textContent = playable ? "会覆盖当前进度" : "从第一夜开始";
 
   if (!playable) {
@@ -756,13 +780,7 @@ function renderTitleScreen() {
   }
 
   elements.continueGameLabel.textContent = saved.reading ? "继续阅读" : saved.finished ? "查看结局" : "继续游戏";
-  elements.continueGameMeta.textContent = saved.reading?.kind === "prologue"
-    ? "序章 · 从上次读到的地方继续"
-    : saved.reading?.kind === "past"
-      ? `人物过去 · ${CONTENT.characterArcs[saved.reading.arc].name}`
-      : saved.finished
-    ? `第 8 夜 · ${night.place}`
-    : `第 ${night.number} 夜 · ${night.place}`;
+  elements.continueGameMeta.textContent = savedJourneyBookmark(saved, night);
   renderAchievements();
 }
 
@@ -823,6 +841,12 @@ function resumeJourney() {
     startNightOpening();
   } else if (state.flags.pendingInterlude && currentNight().interlude && !state.interludesSeen.includes(currentNight().number)) {
     openInterlude();
+  } else if (v7FirstNight() && exploringShop()) {
+    const sceneTarget = document.querySelector("#ex-detail-title")
+      || document.querySelector('#exploration-root [data-scene-action="open-door"], #exploration-root .ex-title[tabindex]');
+    sceneTarget?.focus({ preventScroll: true });
+  } else if (v7FirstNight() && ["sale", "receipt"].includes(firstNightPhase())) {
+    focusFirstNightScene();
   } else {
     elements.customerActions.querySelector("button")?.focus({ preventScroll: true });
   }
@@ -850,6 +874,7 @@ function startNewGameFromTitle() {
   captureChapterEntry();
   commit();
   playSfx("door");
+  document.querySelector('#exploration-root [data-scene-action="open-door"]')?.focus({ preventScroll: true });
 }
 
 function requestNewGame() {
@@ -1283,8 +1308,8 @@ function focusFirstNightScene() {
     openFirstRegister();
     return;
   }
-  const target = (v7FirstNight() && elements.counterStage.querySelector("[data-first-scan], #inspect-first-receipt"))
-    || elements.customerScene.querySelector('[data-first-scan]:enabled, [data-v7-tender], [data-first-change], #inspect-first-receipt, [data-v7-take-receipt], h3[tabindex="-1"]')
+  const target = (v7FirstNight() && elements.counterStage.querySelector("[data-first-scan], [data-v7-tender], #inspect-first-receipt"))
+    || elements.customerScene.querySelector('[data-first-scan]:enabled, [data-first-change], #inspect-first-receipt, [data-v7-take-receipt], h3[tabindex="-1"]')
     || elements.customerScene.querySelector("button:enabled");
   if (!target) return;
   target.scrollIntoView({ block: "nearest" });
@@ -1328,6 +1353,10 @@ function scanFirstSaleItem(id, event) {
     if (lamp) lamp.classList.add("is-scanned");
     animateV7Checkout(lamp, [{ opacity: 1 }, { opacity: .65 }], 130, event);
     slideV7Checkout(elements.counterStage.querySelector(`[data-v7-tray-item="${id}"] img`), origin, event);
+    const printedLine = elements.customerScene.querySelector(`[data-receipt-line="${id}"]`);
+    animateV7Checkout(printedLine, [
+      { clipPath: "inset(0 0 90% 0)", opacity: .45 }, { clipPath: "inset(0)", opacity: 1 }
+    ], 140, event);
     return;
   }
   if (usesFirstNightScenes() && experience.scanned.length === 1) playSfx("register-glitch");
@@ -1345,7 +1374,7 @@ function receiveFirstTender(event) {
     { transform: "translateY(-8px)", opacity: .75 }, { transform: "translateY(0)", opacity: 1 }
   ], 140, event);
   slideV7Checkout(elements.counterStage.querySelector(".night-one-payment"), origin, event);
-  elements.customerScene.querySelector("[data-first-change]")?.focus({ preventScroll: true });
+  focusFirstNightScene();
 }
 
 function finishFirstSale(change, event) {
@@ -1361,7 +1390,9 @@ function finishFirstSale(change, event) {
       if (v7FirstNight()) {
         key?.setAttribute("aria-invalid", "true");
         const feedback = elements.customerScene.querySelector(".v6-till-feedback");
-        if (feedback) feedback.textContent = `找零差 ¥${Math.abs(30 - change)}。零钱推回柜台，钱箱还开着。`;
+        if (feedback) feedback.textContent = change < 30
+          ? `少找了 ¥${30 - change}。客人摊开手，等你再数一遍。`
+          : `多找了 ¥${change - 30}。客人把多出的零钱推了回来。`;
         animateV7Checkout(elements.counterStage.querySelector(".night-one-payment"), [
           { transform: "translate(0, -4px)" }, { transform: "translate(4px, 8px)" }, { transform: "translate(0, 0)" }
         ], 150, event);
@@ -1408,6 +1439,7 @@ function inspectFirstReceipt() {
     experience.receiptRead = true;
     playSfx("page");
     commit();
+    elements.customerScene.querySelector(".counter-slip")?.scrollIntoView({ block: "nearest" });
     document.querySelector("[data-v7-take-receipt]")?.focus({ preventScroll: true });
     return;
   }
@@ -1609,58 +1641,57 @@ function v7CheckoutFixtures(flow, experience) {
       <span class="night-one-scan-lamp"></span>
     </div>
     ${drawerOpen ? '<img class="night-one-drawer" src="assets/night-one/props/drawer.webp" alt="">' : ""}
-    ${ready ? `<img class="night-one-payment${drawerOpen ? " is-in-drawer" : ""}" src="assets/night-one/props/cash.webp" alt="">` : ""}
-  </div>${flow === "sale" ? experience.scanned.map(id => {
+    ${drawerOpen ? '<img class="night-one-payment is-in-drawer" src="assets/night-one/props/cash.webp" alt="">' : ""}
+  </div>${ready && !drawerOpen ? `<button type="button" class="night-one-cash-offer" data-v7-tender>
+    <img class="night-one-payment" src="assets/night-one/props/cash.webp" alt=""><span>收下 ¥50</span>
+  </button>` : ""}${flow === "sale" ? experience.scanned.map(id => {
     const item = scanned.find(entry => entry.id === id);
     if (!item) return "";
     return `<div class="night-one-settled-prop" data-v7-tray-item="${id}" aria-hidden="true">
-      <img class="night-one-sale-prop" src="${v7SaleProp(item)}" alt=""><small>已扫</small>
+      <img class="night-one-sale-prop" src="${v7SaleProp(item)}" alt="">
     </div>`;
   }).join("") : ""}`;
 }
 
 function renderV7Register(phase, experience) {
   const scene = elements.customerScene;
-  if (phase === "receipt") {
-    scene.innerHTML = experience.receiptRead ? `
-      <div class="v7-receipt">
-        <div class="future-receipt">
-          <span>雾港便利店 · 收据</span>
-          <small>透明雨伞　¥10<br>罐装咖啡　 ¥6<br>防雨纸袋　 ¥4</small>
-          <strong>合计 ¥20</strong>
-          <small>实收 ¥50　找零 ¥30</small>
-          <div class="v7-receipt-stamp">
-            <span>交易日期：明天</span>
-            <strong>00:17</strong>
-            <span>第三次门铃响起时，请先看清门外的人。</span>
-          </div>
-        </div>
-        <button type="button" class="primary-button" data-v7-take-receipt>收进抽屉</button>
-      </div>` : "";
-    scene.querySelector("[data-v7-take-receipt]")?.addEventListener("click", inspectFirstReceipt);
-    return;
-  }
   const scanned = experience.scanned.map(id => FIRST_SALE_ITEMS.find(item => item.id === id));
   const total = scanned.reduce((sum, item) => sum + item.price, 0);
-  const lastScanned = FIRST_SALE_ITEMS.find(item => item.id === experience.scanned.at(-1));
-  const ready = scanned.length === FIRST_SALE_ITEMS.length;
+  const settled = phase === "receipt";
+  const reading = settled && experience.receiptRead;
+  const remaining = FIRST_SALE_ITEMS.length - scanned.length;
   scene.innerHTML = `
-    <div class="v7-sale">
-      <div class="v7-register-controls">
-        ${scanned.length === 0 ? '<p class="v7-customer-voice"><strong>客人</strong> “袋子装报纸就行。咖啡我到站台喝。”</p>' : ""}
-        <div class="pos-display" aria-live="polite">
-          <span>应收</span><strong>¥${total}</strong>
-          ${experience.tenderReceived ? "<span>实收 ¥50</span>" : ""}
+    <div class="v7-register-desk">
+      <article class="${reading ? "v7-receipt" : "v7-sale"} counter-slip">
+        <header class="counter-slip-heading">
+          <span class="counter-slip-seal" aria-hidden="true">${reading ? "客联" : "店存"}</span>
+          <div class="counter-slip-byline"><span>雾港便利店</span><h3>${reading ? "顾客小票" : "当班收银联"}</h3></div>
+          <time>${clockLabel()}</time>
+        </header>
+        ${scanned.length ? `<ol class="counter-slip-lines" aria-label="商品明细">${scanned.map(item =>
+          `<li data-receipt-line="${item.id}"><span>${item.name}</span><b>¥${item.price}</b></li>`
+        ).join("")}</ol>` : ""}
+        <div class="pos-display" aria-live="polite" aria-atomic="true">
+          <span>${scanned.length ? "应收" : `待扫码 · ${remaining} 件商品`}</span><strong>¥${total}</strong>
         </div>
-        ${ready && !experience.tenderReceived ? '<button type="button" class="primary-button" data-v7-tender><span>收下 ¥50</span></button>' : ""}
-        ${experience.tenderReceived ? `<div class="change-choice"><span>找零</span><div class="change-buttons">${[20, 30, 40].map(amount => `<button type="button" data-first-change="${amount}"><span>¥${amount}</span></button>`).join("")}</div></div>` : ""}
-        ${experience.changeErrors ? '<p class="v6-till-feedback" role="status">客人把零钱推回柜台，钱箱还开着。</p>' :
-          scanned.length && !experience.tenderReceived ? `<p class="v7-checkout-count" role="status">已扫 ${scanned.length}/${FIRST_SALE_ITEMS.length} 件 · ${lastScanned.name} +¥${lastScanned.price}</p>` : ""}
-        ${experience.changeErrors >= 2 && settings.guideMode !== "off" ? "<small>实收 ¥50 − 应收 ¥20</small>" : ""}
-        ${settings.guideMode === "detailed" && !ready ? "<small>点柜台上的商品，把它们逐件扫进收银机。</small>" : ""}
+        ${experience.tenderReceived || settled ? `<dl class="counter-slip-payment"><dt>实收</dt><dd>¥50</dd>
+          ${settled ? `<dt>找零</dt><dd>¥${50 - total}</dd>` : ""}</dl>` : ""}
+        ${reading ? `<div class="v7-receipt-stamp"><span>交易日期：明天</span><strong>00:17</strong>
+          <span>第三次门铃响起时，请先看清门外的人。</span></div>`
+          : settled ? '<p class="counter-slip-settled">已结清</p>' : ""}
+      </article>
+      <div class="v7-register-controls">
+        ${scanned.length ? "" : '<p class="v7-customer-voice"><strong>客人</strong> “袋子装报纸就行。咖啡我到站台喝。”</p>'}
+        ${reading ? '<button type="button" data-v7-take-receipt>收进抽屉</button>' : ""}
+        ${experience.tenderReceived && !settled ? `<div class="change-choice cash-drawer-keys" role="group" aria-label="钱箱找零">
+          <span class="cash-drawer-plate">钱箱找零</span><div class="change-buttons">${[20, 30, 40].map(amount =>
+          `<button type="button" data-first-change="${amount}" aria-label="找给客人 ${amount} 元"><span>¥${amount}</span></button>`).join("")}</div></div>` : ""}
+        ${experience.changeErrors && !settled ? '<p class="v6-till-feedback" role="status">客人把零钱推回柜台，钱箱还开着。</p>' : ""}
+        ${experience.changeErrors >= 2 && !settled && settings.guideMode !== "off" ? "<small>实收 ¥50 − 应收 ¥20</small>" : ""}
+        ${settings.guideMode === "detailed" && remaining ? "<small>点柜台上的商品，把它们逐件扫进收银机。</small>" : ""}
       </div>
     </div>`;
-  scene.querySelector("[data-v7-tender]")?.addEventListener("click", receiveFirstTender);
+  scene.querySelector("[data-v7-take-receipt]")?.addEventListener("click", inspectFirstReceipt);
   scene.querySelectorAll("[data-first-change]").forEach(button => button.addEventListener("click", event => finishFirstSale(Number(button.dataset.firstChange), event)));
 }
 
@@ -2662,6 +2693,7 @@ function renderCounterStage(guests) {
     ${hotspots}
   `;
   stage.querySelectorAll("[data-scene-scan]").forEach((button) => button.addEventListener("click", event => scanFirstSaleItem(button.dataset.sceneScan, event)));
+  stage.querySelector("[data-v7-tender]")?.addEventListener("click", receiveFirstTender);
   stage.querySelector("[data-scene-receipt]")?.addEventListener("click", inspectFirstReceipt);
   stage.querySelectorAll("[data-scene-clue]").forEach((button) => button.addEventListener("click", () => inspectFirstNightClue(button.dataset.sceneClue)));
   stage.querySelector("[data-scene-register]")?.addEventListener("click", focusFirstNightScene);
@@ -3151,6 +3183,7 @@ function openTradeDialog(guest) {
 }
 
 const V7_UMBRELLA_ARRIVAL = "“柜台那把多少钱？我就要那把。”";
+const V7_UMBRELLA_SCANNED = "“……先别装袋。”";
 const V7_UMBRELLA_VERIFICATION = "“伞柄里侧有两道白胶。我自己缠的。你翻过来看看。”";
 
 let lastAchengEntrance = null;
@@ -3163,21 +3196,22 @@ function renderV7UmbrellaCheckout(guest, dialog) {
   const price = guest.prices.normal;
   body.innerHTML = guestVnShell(guest, `
     <div class="v7-umbrella-register">
-      ${!scanned ? `<blockquote>${V7_UMBRELLA_ARRIVAL}</blockquote>` : `
+      <blockquote class="v7-guest-line">${verified ? V7_UMBRELLA_VERIFICATION : scanned ? V7_UMBRELLA_SCANNED : V7_UMBRELLA_ARRIVAL}</blockquote>
+      ${scanned ? `
         <div class="v7-umbrella-register-display" tabindex="-1">
           <span>透明雨伞</span><strong>¥${price}</strong>
           <span class="v7-deposit-record">寄存 · 00:17 · 未领取</span>
         </div>
-        ${verified ? `<div class="v7-umbrella-proof" tabindex="-1">
+        ${verified ? `<figure class="v7-umbrella-proof" tabindex="-1">
           <img class="v7-umbrella-proof-visual" src="assets/night-one/props/umbrella-detail.webp" alt="伞柄上的两道白胶">
-          <blockquote>${V7_UMBRELLA_VERIFICATION}</blockquote>
-        </div>` : ""}
+          <figcaption>伞柄内侧</figcaption>
+        </figure>` : ""}
         <div class="v7-umbrella-actions">
           <button type="button" data-v7-umbrella-deal="normal">按标价卖出 · ¥${price}</button>
           <button type="button" data-v7-umbrella-deal="hold">留在寄存处</button>
           ${verified ? '<button type="button" data-v7-umbrella-deal="claim">按寄存交还 · ¥0</button>' :
             '<button type="button" data-v7-verify-umbrella>问她认不认得这把伞</button>'}
-        </div>`}
+        </div>` : ""}
     </div>
     <div id="trade-result"></div>`);
   dialog.classList.add("is-vn");
@@ -3197,6 +3231,7 @@ function renderV7UmbrellaCheckout(guest, dialog) {
     if (firstNightPhase() !== "acheng" || state.stage !== guest.id || experience.umbrellaCheckout) return;
     experience.umbrellaCheckout = "scanned";
     logVnLine(guest.name, V7_UMBRELLA_ARRIVAL, currentNight().place);
+    logVnLine(guest.name, V7_UMBRELLA_SCANNED, currentNight().place);
     addMemory("透明伞扫码后，收银机翻出一张 00:17 的寄存记录。领取一栏还是空的。");
     playSfx("scan");
     saveState();
@@ -5804,7 +5839,7 @@ showTitleScreen();
 
 const previewMode = new URLSearchParams(window.location.search).get("preview");
 if (previewMode === "night") {
-  document.querySelector(".title-main h1")?.remove();
+  document.querySelector("#game-title")?.remove();
   state = createInitialState();
   state.introSeen = true;
   state.memories = [

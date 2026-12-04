@@ -8,6 +8,8 @@
   const titles = dialog.querySelector(".opening-end");
   const skip = document.querySelector("#opening-skip");
   const begin = document.querySelector("#opening-start");
+  const beginLabel = document.querySelector("#opening-start-label");
+  const bookmark = document.querySelector("#opening-bookmark");
   const sound = document.querySelector("#opening-sound");
   const replay = document.querySelector("#replay-opening");
   const repeat = document.querySelector("#opening-repeat");
@@ -135,7 +137,13 @@
     dialog.dataset.phase = "title";
     titles.hidden = false;
     repeat.hidden = false;
-    skip.textContent = "返回标题";
+    const returning = !elements.continueGameButton.disabled;
+    beginLabel.textContent = returning ? elements.continueGameLabel.textContent : "开始营业";
+    bookmark.hidden = !returning;
+    bookmark.textContent = returning ? elements.continueGameMeta.textContent : "";
+    if (returning) begin.setAttribute("aria-describedby", bookmark.id);
+    else begin.removeAttribute("aria-describedby");
+    skip.textContent = "主菜单";
     if (focus) begin.focus({preventScroll: true});
   }
 
@@ -174,7 +182,7 @@
     after(9070, () => showTitle(document.activeElement === skip));
   }
 
-  function show() {
+  function show(replayRequested = false) {
     if (dialog.open || document.querySelector("#title-screen")?.hidden !== false) return;
     if (!scenery.children.length) {
       for (const [name, shot] of Object.entries(shots)) scenery.append(buildShot(name, shot));
@@ -188,7 +196,8 @@
       sound.disabled = false;
     }
     dialog.showModal();
-    play();
+    if (!replayRequested && !elements.continueGameButton.disabled) showTitle(true);
+    else play();
   }
 
   function close(startGame = false) {
@@ -196,8 +205,11 @@
     clearTimeline();
     dialog.close();
     window.GameAudio?.setOpeningRain(null);
-    if (startGame) requestNewGame();
-    else document.querySelector("#new-game-button")?.focus({preventScroll: true});
+    const primary = elements.continueGameButton.disabled ? elements.newGameButton : elements.continueGameButton;
+    primary.focus({preventScroll: true});
+    if (!startGame) return;
+    if (primary === elements.continueGameButton) continueGame();
+    else requestNewGame();
   }
 
   skip.addEventListener("click", () => close());
@@ -206,7 +218,7 @@
     setRain(!rainEnabled);
   });
   begin.addEventListener("click", () => close(true));
-  replay.addEventListener("click", show);
+  replay.addEventListener("click", () => show(true));
   repeat.addEventListener("click", play);
   dialog.addEventListener("cancel", event => {
     event.preventDefault();
