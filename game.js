@@ -1325,7 +1325,8 @@ function openFirstRegister() {
 }
 
 function animateV7Checkout(node, frames, duration, event) {
-  if (!event?.detail || settings.reducedMotion || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!(event?.detail || event?.pointerType) || settings.reducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   node?.animate?.(frames, { duration, easing: "ease-out" });
 }
 
@@ -1336,6 +1337,86 @@ function slideV7Checkout(node, origin, event) {
     { transform: `translate(${origin.left - destination.left}px, ${origin.top - destination.top}px)` },
     { transform: "translate(0, 0)" }
   ], 160, event);
+}
+
+function bindFirstSaleItem(button, scanner) {
+  const scan = (event) => scanFirstSaleItem(button.dataset.sceneScan, event);
+  if (!scanner) {
+    button.addEventListener("click", scan);
+    return;
+  }
+  const product = button.querySelector(".night-one-sale-prop");
+  const targetLabel = scanner.querySelector(".night-one-scanner-target");
+  let grip = null;
+  let dragged = false;
+
+  function overScanner(event) {
+    const box = scanner.getBoundingClientRect();
+    const halfWidth = Math.max(24, box.width / 2 + 5);
+    const halfHeight = Math.max(24, box.height / 2 + 5);
+    return Math.abs(event.clientX - (box.left + box.width / 2)) <= halfWidth &&
+      Math.abs(event.clientY - (box.top + box.height / 2)) <= halfHeight;
+  }
+
+  function release() {
+    const pointerId = grip?.id;
+    grip = null;
+    if (pointerId != null && button.hasPointerCapture(pointerId)) button.releasePointerCapture(pointerId);
+    button.classList.remove("is-held");
+    scanner.classList.remove("is-seeking", "is-in-range");
+    targetLabel.textContent = "扫码枪";
+    product.style.removeProperty("translate");
+  }
+
+  button.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || grip) return;
+    dragged = false;
+    grip = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    button.setPointerCapture(event.pointerId);
+  });
+  button.addEventListener("pointermove", (event) => {
+    if (grip?.id !== event.pointerId) return;
+    const dx = event.clientX - grip.x;
+    const dy = event.clientY - grip.y;
+    if (!dragged && Math.hypot(dx, dy) < 8) return;
+    dragged = true;
+    button.classList.add("is-held");
+    product.style.translate = `${dx}px ${dy}px`;
+    scanner.classList.add("is-seeking");
+    const inRange = overScanner(event);
+    if (inRange !== scanner.classList.contains("is-in-range")) {
+      scanner.classList.toggle("is-in-range", inRange);
+      targetLabel.textContent = inRange ? "松手扫码" : "扫码枪";
+    }
+  });
+  button.addEventListener("pointerup", (event) => {
+    if (grip?.id !== event.pointerId) return;
+    if (dragged && overScanner(event)) {
+      scan(event);
+      release();
+      return;
+    }
+    const origin = dragged && product.getBoundingClientRect();
+    if (!button.contains(document.elementFromPoint(event.clientX, event.clientY))) dragged = true;
+    release();
+    if (origin) slideV7Checkout(product, origin, event);
+  });
+  for (const type of ["pointercancel", "lostpointercapture"]) {
+    button.addEventListener(type, (event) => {
+      if (grip?.id !== event.pointerId) return;
+      dragged = true;
+      release();
+    });
+  }
+  button.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && grip) {
+      dragged = true;
+      release();
+    }
+  });
+  button.addEventListener("click", (event) => {
+    if (!dragged || event.detail === 0) scan(event);
+  });
 }
 
 function scanFirstSaleItem(id, event) {
@@ -1592,6 +1673,11 @@ function approachThirdVisitor() {
   state.firstNightExperience.phase = "visitor";
   commit();
   playSfx(v6Ready ? "third-bell" : "door");
+  if (v7FirstNight()) {
+    const doorway = elements.counterStage.querySelector(".v7-bell-station");
+    elements.counterStage.scrollIntoView({block: "nearest"});
+    doorway?.focus({preventScroll: true});
+  }
   if (!v6Ready) showToast("你抬头时，店里的时钟已经跳到 00:17。第三次门铃响了。");
 }
 
@@ -1639,6 +1725,7 @@ function v7CheckoutFixtures(flow, experience) {
     <div class="night-one-scanner">
       <img src="assets/night-one/props/scanner.webp" alt="">
       <span class="night-one-scan-lamp"></span>
+      <span class="night-one-scanner-target">扫码枪</span>
     </div>
     ${drawerOpen ? '<img class="night-one-drawer" src="assets/night-one/props/drawer.webp" alt="">' : ""}
     ${drawerOpen ? '<img class="night-one-payment is-in-drawer" src="assets/night-one/props/cash.webp" alt="">' : ""}
@@ -1688,7 +1775,7 @@ function renderV7Register(phase, experience) {
           `<button type="button" data-first-change="${amount}" aria-label="找给客人 ${amount} 元"><span>¥${amount}</span></button>`).join("")}</div></div>` : ""}
         ${experience.changeErrors && !settled ? '<p class="v6-till-feedback" role="status">客人把零钱推回柜台，钱箱还开着。</p>' : ""}
         ${experience.changeErrors >= 2 && !settled && settings.guideMode !== "off" ? "<small>实收 ¥50 − 应收 ¥20</small>" : ""}
-        ${settings.guideMode === "detailed" && remaining ? "<small>点柜台上的商品，把它们逐件扫进收银机。</small>" : ""}
+        ${settings.guideMode === "detailed" && remaining ? "<small>点一下商品，或把它拖到扫码枪上松手。</small>" : ""}
       </div>
     </div>`;
   scene.querySelector("[data-v7-take-receipt]")?.addEventListener("click", inspectFirstReceipt);
@@ -1787,7 +1874,7 @@ function renderFirstNightScene() {
       ${usesFirstNightScenes() && !v7FirstNight() ? '<p class="v6-scene-time">店门 · 00:17</p>' : ""}
       <p>${v7FirstNight() ? "冷柜停了一下。玻璃上映出一个人，像是站在你身后。回头时，只有货架。再往窗外看，站台边已经多了一道人影。" : usesFirstNightScenes() ? "冷柜停了一下。玻璃上映着一个人，站在你身后。回头时，只有货架。再看玻璃，那人已经把手放在门外的把手上。" : state.exploration ? "玻璃门外的人低着头，拇指来回擦着胸前的工牌。那道半月形白痕和录像里的一样。她把脸抬起来，看着你站的地方。“今天轮到你了？”" : "店里的时钟突然跳到小票上的时间。门没有开，门铃却响了。玻璃上映出一个像你的轮廓；阿澄的伞还靠在门边。"}</p>
       <div class="visitor-choices">
-        <button type="button" data-visitor-choice="open"><strong>开门问她要去哪儿</strong><span>手已经搭上了门把。</span></button>
+        ${v7FirstNight() ? "" : '<button type="button" data-visitor-choice="open"><strong>开门问她要去哪儿</strong><span>手已经搭上了门把。</span></button>'}
         <button type="button" data-visitor-choice="wait"><strong>先守住门边的伞</strong><span>看看她会不会碰阿澄留下的伞。</span></button>
         ${cameraSeen ? `<button type="button" data-visitor-choice="verify"><strong>对照监控，再叫住她</strong><span>用线索册里留下的画面确认眼前所见</span></button>` : ""}
       </div></div>`;
@@ -2663,7 +2750,7 @@ function renderCounterStage(guests) {
     ? FIRST_SALE_ITEMS.filter((item) => !experience.scanned.includes(item.id)).map((item) => `
       <button type="button" class="scene-hotspot scene-sale-${item.id}" data-scene-scan="${item.id}"
         ${v7Checkout ? `data-first-scan="${item.id}"` : ""} aria-label="扫码${item.name} · ¥${item.price}">
-        ${v7Checkout ? `<img class="night-one-sale-prop" src="${v7SaleProp(item)}" alt="">` : `<span>${item.mark}</span>`}
+        ${v7Checkout ? `<img class="night-one-sale-prop" src="${v7SaleProp(item)}" draggable="false" alt="">` : `<span>${item.mark}</span>`}
         <strong>${item.name} · ¥${item.price}</strong>
       </button>`).join("")
     : flow === "receipt"
@@ -2684,15 +2771,18 @@ function renderCounterStage(guests) {
   stage.innerHTML = `
     <div class="counter-stage-figures">${figures}</div>
     ${v7Checkout ? v7CheckoutFixtures(flow, experience) : ""}
-    ${doorFocus ? `<div class="v7-bell-station" data-bell-choice="${bellChoice}" aria-hidden="true">
+    ${doorFocus ? `<div class="v7-bell-station" data-bell-choice="${bellChoice}"${flow === "visitor" ? ' role="group" aria-label="玻璃门与公交站" tabindex="-1"' : ' aria-hidden="true"'}>
       ${flow === "visitor" ? '<img class="v7-bell-figure" src="assets/night-one/characters/door-figure.webp" alt="">' : ""}
+      ${flow === "visitor" ? '<button type="button" class="v7-bell-handle" data-visitor-choice="open" aria-label="开门问她要去哪儿"><span>开门</span></button>' : ""}
       ${bellChoice === "open" ? '<div class="v7-bell-door-light"></div><div class="v7-bell-water"><i></i><i></i><i></i><i></i></div>' : ""}
       ${bellChoice === "wait" ? `<div class="v7-bell-umbrella">${SceneManager.placedUmbrella(experience.umbrellaInteraction || "ask", experience.umbrellaCheckout === "verified")}</div>` : ""}
     </div><time class="v7-door-clock" datetime="00:17">00:17</time>` : ""}
     <div class="counter-stage-caption">${product && !flowCaptions[flow] ? `<span class="counter-stage-icon">${product.icon}</span>` : ""}<span>${caption}</span></div>
     ${hotspots}
   `;
-  stage.querySelectorAll("[data-scene-scan]").forEach((button) => button.addEventListener("click", event => scanFirstSaleItem(button.dataset.sceneScan, event)));
+  stage.querySelector(".v7-bell-handle")?.addEventListener("click", () => decideThirdVisitor("open"));
+  const scanner = stage.querySelector(".night-one-scanner");
+  stage.querySelectorAll("[data-scene-scan]").forEach((button) => bindFirstSaleItem(button, scanner));
   stage.querySelector("[data-v7-tender]")?.addEventListener("click", receiveFirstTender);
   stage.querySelector("[data-scene-receipt]")?.addEventListener("click", inspectFirstReceipt);
   stage.querySelectorAll("[data-scene-clue]").forEach((button) => button.addEventListener("click", () => inspectFirstNightClue(button.dataset.sceneClue)));
@@ -5820,8 +5910,54 @@ document.querySelector("#setting-guide-mode").addEventListener("change", event =
 document.querySelector("#setting-test-sound").addEventListener("click", () => {
   playSfx("success");
 });
+
+// Keep the native button activation; the attribute follows the physical press.
+let heldButton = null;
+let pressInput = null;
+
+function beginButtonPress(event, input) {
+  const button = event.target instanceof Element && event.target.closest("button:enabled");
+  if (!button) return;
+  releaseButtonPress();
+  heldButton = button;
+  pressInput = input;
+  button.setAttribute("data-button-down", "");
+}
+
+function releaseButtonPress() {
+  heldButton?.removeAttribute("data-button-down");
+  heldButton = null;
+  pressInput = null;
+}
+
+window.addEventListener("pointerdown", (event) => {
+  if (event.isPrimary && event.button === 0) beginButtonPress(event, event.pointerId);
+}, {capture: true, passive: true});
+for (const type of ["pointerup", "pointercancel"]) {
+  window.addEventListener(type, (event) => {
+    if (pressInput === event.pointerId) releaseButtonPress();
+  }, {capture: true, passive: true});
+}
+document.addEventListener("pointerout", (event) => {
+  const related = event.relatedTarget instanceof Node ? event.relatedTarget : null;
+  if (pressInput === event.pointerId && event.pointerType === "mouse" &&
+      heldButton.contains(event.target) && !heldButton.contains(related)) {
+    releaseButtonPress();
+  }
+});
+document.addEventListener("keydown", (event) => {
+  if (!event.repeat && (event.key === " " || event.key === "Enter")) beginButtonPress(event, event.key);
+}, true);
+document.addEventListener("keyup", (event) => {
+  if (pressInput === event.key) releaseButtonPress();
+}, true);
+document.addEventListener("focusout", (event) => {
+  if (event.target === heldButton && typeof pressInput === "string") releaseButtonPress();
+});
+window.addEventListener("blur", releaseButtonPress);
+
 document.addEventListener("click", (event) => {
-  if (event.target.closest("button")) {
+  if (event.target instanceof Element && event.target.closest("button:enabled")) {
     playSfx("ui");
   }
 });

@@ -140,7 +140,8 @@
         [0, 0.25, 0.5, 0.9, 1.15].forEach(delay => tone(2200, "triangle", 0.2, 0.04, 2530, delay));
         break;
       case "ui":
-        tone(520, "triangle", 0.06, 0.045, 760);
+        noiseBurst(0.028, 0.035, 2700);
+        tone(390, "triangle", 0.04, 0.023, 205);
         break;
       case "advance":
         tone(300, "sine", 0.05, 0.025, 240);

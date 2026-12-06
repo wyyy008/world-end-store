@@ -155,7 +155,12 @@
 .shop-menu-tools span { color: #c8b892; font: 12px / 1 monospace; }
 .shop-menu button { touch-action: manipulation; }
 .shop-menu button:focus-visible { outline: 2px solid #f1cf91; outline-offset: 3px; }
-.shop-menu button:active:not(:disabled) { transform: translateY(1px); }
+.shop-sign:is(.primary-button, #opening-start):is(:active, [data-button-down]) {
+  --sign-enamel: #151c18;
+  --sign-glass: #352e22;
+  box-shadow: inset 0 0 0 3px #141a15, inset 0 0 0 4px #b5956869, inset 0 3px 7px #070b08;
+}
+.shop-sign:is(:active, [data-button-down])::before { opacity: .52; }
 @media (hover: hover) {
   .shop-menu .primary-button:hover, .opening-film #opening-start:hover {
     --sign-enamel: #32372a;
@@ -277,7 +282,6 @@ dialog.opening-film::backdrop { background: #0a131b; }
   width: min(100%, 308px);
   pointer-events: auto;
 }
-.opening-film button:active:not(:disabled) { transform: translateY(1px); }
 .opening-film button:focus-visible { outline: 2px solid #f5dbac; outline-offset: 3px; }
 @media (hover: hover) {
   .opening-tools button:hover:not(:disabled) { background: #27343d; }

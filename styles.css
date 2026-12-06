@@ -711,8 +711,16 @@ body.title-active .app-shell {
   color: var(--text);
 }
 
-button:active:not(:disabled) {
-  transform: translateY(1px);
+button { touch-action: manipulation; }
+
+button:enabled:is(:active, [data-button-down]) {
+  filter: brightness(.80);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) :where(button:enabled:is(:active, [data-button-down])) {
+    translate: 0 1px;
+  }
 }
 
 .shift-strip {

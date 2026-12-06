@@ -108,6 +108,17 @@ async (page) => {
     assert(await page.locator(".v7-door-clock").isVisible(), "door scene should show its clock");
     assert(!await page.locator(".topbar").isVisible(), "shop navigation obscures the door scene");
     assert(await page.locator("[data-scene-door]").count() === 0, "the door choice has a duplicate shortcut");
+    const handle = page.getByRole("button", {name: "开门问她要去哪儿"});
+    assert(await handle.count() === 1 && await handle.evaluate(button => button.closest(".v7-bell-station") !== null),
+      "the open-door choice should be on the glass door");
+    const hit = await handle.boundingBox();
+    await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+    await page.mouse.down();
+    assert(await handle.getAttribute("data-button-down") === "", "holding the handle did not show pressure");
+    await page.mouse.move(4, 4);
+    await page.mouse.up();
+    assert(await handle.getAttribute("data-button-down") === null, "the handle stayed pressed after releasing outside it");
+    assert((await get()).firstNightExperience.phase === "visitor", "pressing and releasing off the handle opened the door");
   }
   assert(await page.locator('[data-visitor-choice="verify"]').count() === 0, "verify without camera");
   await click('[data-visitor-choice="wait"]');

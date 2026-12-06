@@ -171,8 +171,24 @@ button.ex-shelf-object {
   .ex-shelf-confirm:hover:not(:disabled) { filter: brightness(1.17); }
 }
 
-.ex-shelf-object:active:not(:disabled) .ex-shelf-sprite { transform: rotate(var(--shelf-angle)) scale(.96); }
-.ex-shelf-confirm:active:not(:disabled) { filter: brightness(.88); }
+.ex-shelf-object:enabled:is(:active, [data-button-down]) {
+  translate: -50% -50%;
+  filter: none;
+}
+.ex-shelf-object:enabled:is(:active, [data-button-down]) .ex-shelf-sprite {
+  filter: drop-shadow(0 2px 1px #150f09d9) brightness(.86);
+}
+.ex-shelf-label:is(:active, [data-button-down]) {
+  translate: -50% -50%;
+  filter: brightness(.86);
+}
+.ex-shelf-confirm:enabled:is(:active, [data-button-down]) { filter: brightness(.88); }
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .ex-shelf-object:enabled:is(:active, [data-button-down]) .ex-shelf-sprite {
+    transform: translateY(2px) rotate(var(--shelf-angle)) scale(.97);
+  }
+}
 
 @media (max-width: 420px) {
   .ex-shelf-tag { padding-inline: 5px; }

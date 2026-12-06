@@ -89,22 +89,92 @@
 .ex-recording[data-recorded-anomaly="false"] .ex-record-figure { display: none; }
 
 .ex-replay {
+  display: grid;
+  gap: 7px;
+  padding: 6px clamp(6px, 1.4vw, 13px) 11px;
+  margin: 8px 0 0;
+  border: 1px solid #414e43;
+  border-top-color: #657066;
+  border-radius: 3px 3px 5px 5px;
+  background: linear-gradient(#2b362e, #202823);
+}
+.ex-replay-timeline {
+  display: grid;
+  grid-template-columns: 6.2em minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 13px;
+}
+.ex-replay-indicator {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px 12px;
-  width: min(100%, 730px);
-  margin: 8px auto 0;
-  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 31px;
+  padding: 3px 7px;
+  border: 1px solid #464d40;
+  border-radius: 3px;
+  background: #151d16;
+  color: #e5d6b4;
+  font: 600 13px/1.2 var(--font);
+}
+.ex-replay-indicator::before {
+  width: 7px;
+  height: 7px;
+  flex: none;
+  border-radius: 50%;
+  background: #d1a868;
+  content: "";
+}
+.ex-monitor-casing[data-playing="true"] .ex-replay-indicator {
+  border-color: #628066;
+  color: #ddedca;
+}
+.ex-monitor-casing[data-playing="true"] .ex-replay-indicator::before {
+  background: #abd88c;
+  box-shadow: 0 0 5px #aadc9166;
 }
 .ex-replay-range {
-  flex: 1 1 112px;
-  min-width: 84px;
-  min-height: 44px;
+  appearance: none;
+  display: block;
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  margin: 0;
   accent-color: #deb274;
-  background: url("assets/night-one/controls/monitor-track.svg") center / 100% 15px no-repeat;
+  background: transparent;
+  cursor: pointer;
 }
-.ex-replay-range:focus-visible { outline: 2px solid #e7c38e; outline-offset: 2px; border-radius: 3px; }
+.ex-replay-range::-webkit-slider-runnable-track {
+  height: 7px;
+  border: 1px solid #68705e;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #c49d63 var(--replay-progress), #172119 var(--replay-progress));
+}
+.ex-replay-range::-moz-range-track {
+  height: 5px;
+  border: 1px solid #68705e;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #c49d63 var(--replay-progress), #172119 var(--replay-progress));
+}
+.ex-replay-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 23px;
+  height: 21px;
+  margin-top: -8px;
+  border: 0;
+  background: url("assets/night-one/controls/monitor-slider.svg") center / 100% 100%;
+}
+.ex-replay-range::-moz-range-thumb {
+  width: 23px;
+  height: 21px;
+  border: 0;
+  background: url("assets/night-one/controls/monitor-slider.svg") center / 100% 100%;
+}
+.ex-replay-range:focus-visible { outline: 2px solid #e7c38e; outline-offset: -3px; border-radius: 3px; }
+.ex-replay-keys {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.45fr);
+  gap: 6px;
+}
 .ex-record-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
 .ex-record-actions button { flex: 1 1 auto; }
 .v7-explore .ex-replay button,
@@ -131,7 +201,25 @@
   background-size: 17px;
   padding-inline-start: 28px;
 }
-.v7-explore .ex-evidence-detail [data-playing="true"] { --record-playback: url("assets/night-one/controls/monitor-pause.svg"); }
+.v7-explore .ex-evidence-detail [data-scene-action="toggle-replay"][data-playing="true"] {
+  --record-playback: url("assets/night-one/controls/monitor-pause.svg");
+  color: #deebc5;
+  border-color: #91a181;
+}
+.v7-explore .ex-replay-keys button {
+  min-width: 0;
+  box-shadow: 0 2px #111712, inset 0 1px #f0e4cc21;
+  touch-action: manipulation;
+}
+.v7-explore .ex-replay-keys button:is(:active, [data-button-down]):not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 2px #0b100cf2;
+  filter: brightness(.9);
+}
+.v7-explore .ex-replay-keys button:focus-visible {
+  outline: 2px solid #efca86;
+  outline-offset: 2px;
+}
 .v7-explore .ex-evidence-detail [data-scene-action="capture-frame"] { --record-btn: url("assets/night-one/controls/monitor-frame-save.svg"); }
 .v7-explore .ex-evidence-detail [data-scene-action="record-station"] { --record-btn: url("assets/night-one/controls/door-record.svg"); }
 
@@ -173,8 +261,11 @@
   .ex-evidence-page:not(.is-facing) { display: none; }
   .ex-record-verdict button { flex-basis: 100%; }
 }
-@media (max-width: 400px) {
-  .ex-replay [data-scene-action="capture-frame"] { flex-basis: 100%; }
+@media (max-width: 500px) {
+  .ex-replay-keys { grid-template-columns: minmax(0, 1fr) minmax(0, 1.42fr) minmax(0, 1fr); }
+  .v7-explore .ex-replay-keys button { padding-inline: 3px; }
+  .v7-explore .ex-replay-keys [data-scene-action="toggle-replay"] { padding-inline-start: 25px; }
+  .ex-replay-keys [data-scene-action="capture-frame"] { grid-column: 1 / -1; }
 }
 .v7-explore:has(.ex-evidence-detail, .ex-visual-evidence) .ex-toolbar-clock { visibility: hidden; }
 .v7-explore .ex-detail:has(.ex-visual-evidence) { border: 1px solid #4d6156; background: #17231f; }
@@ -224,9 +315,13 @@
 }
 .v7-explore .ex-retry-frame button { --record-btn: url("assets/night-one/controls/monitor-replay.svg"); }
 .v7-explore .ex-evidence-feedback:focus { outline: none; }
-.v7-explore .ex-replay button:disabled {
-  color: #c4c9b3;
-  opacity: .78;
+.v7-explore .ex-replay-keys button:disabled {
+  color: #a8afa0;
+  opacity: .67;
+  border-color: #536052;
+  box-shadow: inset 0 1px #111712;
+  transform: none;
+  cursor: default;
 }
 @media (max-width: 620px) {
   .ex-evidence-pages { padding-block: 10px 3px; }

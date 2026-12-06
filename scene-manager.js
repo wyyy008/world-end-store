@@ -390,6 +390,11 @@
     </div>`;
   }
 
+  function shelfPose(sprite) {
+    const {x, y, width, height} = sprite.getBoundingClientRect();
+    return {x: x + width / 2, y: y + height / 2, angle: getComputedStyle(sprite).getPropertyValue("--shelf-angle").trim()};
+  }
+
   function spots(m) {
     if (ctx.nightSix) {
       if (hasShelfLayout(m, ctx.nightSix)) return [];
@@ -482,17 +487,36 @@
     </div>`;
   }
 
+  function replayStatus(second) {
+    if (replayTimer) return "回放中";
+    return second === replayEnd ? "片段末尾" : "已暂停";
+  }
+
+  function replayProgress(second) {
+    return (second - replayStart) * 100 / (replayEnd - replayStart) + "%";
+  }
+
   function replayPanel(m, night) {
+    const second = m.replaySecond;
     const savedTime = m.cameraFrame === null ? "" : replayTime(m.cameraFrame);
     const locked = m.cameraFrame === replayEnd && night.clues.includes("camera");
     return `<section class="ex-detail ex-evidence-detail" data-inspection="recorder" aria-labelledby="ex-detail-title">
       <header><h3 id="ex-detail-title" tabindex="-1">门口监控</h3>${btn("detail-close", "收起")}</header>
-      <div class="ex-monitor-casing">${recording("camera", replayTime(m.replaySecond), m.replaySecond === replayEnd, savedTime)}</div>
-      <div class="ex-replay">
-        ${btn("toggle-replay", replayTimer ? "暂停录像" : "播放录像", `data-playing="${Boolean(replayTimer)}"`)}
-        <input class="ex-replay-range" type="range" min="${replayStart}" max="${replayEnd}" value="${m.replaySecond}"
-          aria-label="回放进度" aria-valuetext="${replayTime(m.replaySecond)}">
-        ${btn("capture-frame", locked ? "已核对的录像已留存" : "截取当前画面", locked ? "disabled" : "")}
+      <div class="ex-monitor-casing" data-playing="${Boolean(replayTimer)}">
+        ${recording("camera", replayTime(second), second === replayEnd, savedTime)}
+        <div class="ex-replay" role="group" aria-label="录像回放">
+          <div class="ex-replay-timeline">
+            <span class="ex-replay-indicator"><span class="ex-replay-status" role="status">${replayStatus(second)}</span></span>
+            <input class="ex-replay-range" type="range" min="${replayStart}" max="${replayEnd}" value="${second}"
+              aria-label="回放进度" aria-valuetext="${replayTime(second)}" style="--replay-progress:${replayProgress(second)}">
+          </div>
+          <div class="ex-replay-keys">
+            ${btn("replay-prev", "上一帧", second === replayStart ? "disabled" : "")}
+            ${btn("toggle-replay", replayTimer ? "暂停录像" : "播放录像", `data-playing="${Boolean(replayTimer)}"`)}
+            ${btn("replay-next", "下一帧", second === replayEnd ? "disabled" : "")}
+            ${btn("capture-frame", locked ? "已核对的录像已留存" : "截取当前画面", locked ? "disabled" : "")}
+          </div>
+        </div>
       </div>
       ${message ? `<p class="ex-detail-feedback" role="status">${message}</p>` :
         m.cameraFrame !== null ? `<p>已收录 ${replayTime(m.cameraFrame)} 的一帧。</p>` : ""}
@@ -528,9 +552,20 @@
     const range = panel.querySelector(".ex-replay-range");
     range.value = second;
     range.setAttribute("aria-valuetext", timestamp);
+    range.style.setProperty("--replay-progress", replayProgress(second));
     const playback = panel.querySelector('[data-scene-action="toggle-replay"]');
+    const previous = panel.querySelector('[data-scene-action="replay-prev"]');
+    const next = panel.querySelector('[data-scene-action="replay-next"]');
     playback.dataset.playing = String(Boolean(replayTimer));
     playback.textContent = replayTimer ? "暂停录像" : "播放录像";
+    panel.querySelector(".ex-monitor-casing").dataset.playing = playback.dataset.playing;
+    const status = panel.querySelector(".ex-replay-status");
+    const copy = replayStatus(second);
+    if (status.textContent !== copy) status.textContent = copy;
+    const focused = document.activeElement;
+    previous.disabled = second === replayStart;
+    next.disabled = second === replayEnd;
+    if ((focused === previous || focused === next) && focused.disabled) range.focus({preventScroll: true});
   }
 
   function handleReplayInput(event) {
@@ -551,6 +586,14 @@
   }
 
   function handleEvidenceAction(action, m, night, animate) {
+    if ((action === "replay-prev" || action === "replay-next") && m.panel === "recorder") {
+      const second = m.replaySecond + (action === "replay-prev" ? -1 : 1);
+      if (!validReplaySecond(second)) return true;
+      stopReplay();
+      m.replaySecond = second;
+      updateReplayView();
+      return true;
+    }
     if (action === "toggle-replay" && m.panel === "recorder") {
       if (replayTimer) stopReplay();
       else {
@@ -927,7 +970,7 @@
     ctx.root.querySelector(".ex-stage").classList.add("ex-leave");
     animation = setTimeout(changeScene, 120);
   }
-  function investigate(action, trigger) {
+  function investigate(action, trigger, pointer = false) {
     stopReplay();
     const m = ctx.model;
     m.panel = action;
@@ -943,6 +986,16 @@
     const y = trigger.style.top || "50%";
     draw("#ex-detail-title");
     if (reduced()) return;
+    if (action === "book" && ctx.nightSix?.version === 7) {
+      if (pointer && trigger.classList.contains("ex-book-prop")) {
+        const pages = ctx.root.querySelector(".ex-evidence-pages") || ctx.root.querySelector('.ex-detail[data-inspection="book"]');
+        pages?.animate?.([
+          { transform: "perspective(850px) rotateY(8deg)", transformOrigin: "left center" },
+          { transform: "perspective(850px) rotateY(0deg)", transformOrigin: "left center" }
+        ], { duration: 150, easing: "ease-out" });
+      }
+      return;
+    }
     const stage = ctx.root.querySelector(".ex-stage");
     stage.style.setProperty("--ex-origin-x", x);
     stage.style.setProperty("--ex-origin-y", y);
@@ -1013,16 +1066,19 @@
         const id = action.slice(5);
         if (!shelfGoods.some(item => item.id === id) || m.sortedGoods.includes(id)) return;
         if (shelfLayout) m.panel = "tidy";
-        const origin = shelfLayout && event.detail > 0 && !reduced() ? trigger.getBoundingClientRect() : null;
+        const grabbed = shelfLayout && event.detail > 0 && !reduced() ? trigger.querySelector(".ex-shelf-sprite") : null;
+        const origin = grabbed ? shelfPose(grabbed) : null;
         m.sortedGoods.push(id);
         finish("tidy-draft", id === "umbrella" ? "你把伞带绕紧，货架前空出了一点地方。" : "饭盒转了半圈。标签上有一行手写字。", "ui");
         if (origin) {
-          const item = ctx.root.querySelector(`.ex-shelf-object[data-item="${id}"]`);
-          const destination = item?.getBoundingClientRect();
-          if (destination) item.animate?.([
-            { transform: `translate(${origin.x - destination.x}px, ${origin.y - destination.y}px)` },
-            { transform: "translate(0, 0)" }
-          ], { duration: 150, easing: "ease-out" });
+          const sprite = ctx.root.querySelector(`.ex-shelf-object[data-item="${id}"] .ex-shelf-sprite`);
+          if (sprite) {
+            const destination = shelfPose(sprite);
+            sprite.animate?.([
+              { transform: `translate(${origin.x - destination.x}px, ${origin.y - destination.y}px) rotate(${origin.angle})` },
+              { transform: `translate(0, 0) rotate(${destination.angle})` }
+            ], { duration: 160, easing: "ease-out" });
+          }
         }
         return;
       }
@@ -1061,7 +1117,7 @@
     if (action === "guest" && !m.guestDone && m.ticket) { ctx.onGuest(); return; }
     if (action === "continue" && m.solved) { ctx.onComplete(); return; }
     if (action === "detail-close" || ((action === "bag" || action === "book") && m.panel === action)) { closeDetail(); return; }
-    if (views.includes(action)) { investigate(action, trigger); return; }
+    if (views.includes(action)) { investigate(action, trigger, event.detail > 0); return; }
     if (m.panel === "arrange" && !m.ticket) {
       if (action.startsWith("item-")) {
         const key = action.slice(5);

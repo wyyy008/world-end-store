@@ -17,6 +17,24 @@
 }
 .v7-explore .ex-footer { padding-block: 8px 0; }
 .v7-explore .ex-caption { color: #c4bcaa; }
+.v7-explore .ex-stage .ex-book-prop:is(:active, [data-button-down]) {
+  translate: none;
+  transform: translate(-50%, -50%);
+  background-color: #514532;
+}
+.v7-explore .ex-stage .ex-book-prop:is(:active, [data-button-down])::before {
+  background-color: #bca382;
+  box-shadow: 1px 1px #0d0d0999;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .v7-explore .ex-stage .ex-book-prop::before {
+    transform-origin: left center;
+    transition: transform 120ms ease-out;
+  }
+  body:not(.reduce-motion) .v7-explore .ex-stage .ex-book-prop:is(:active, [data-button-down])::before {
+    transform: translateY(1px) perspective(46px) rotateY(18deg);
+  }
+}
 .v7-explore .ex-rail {
   position: relative;
   top: auto;
