@@ -20,7 +20,7 @@ createServer((request, response) => {
     return;
   }
   if (path === "/") path = "/index.html";
-  if (!/^\/(?:index\.html|[a-z-]+\.(?:css|js)|assets\/[\w./-]+)$/.test(path) || path.split("/").some(part => part.startsWith("."))) {
+  if (!/^\/(?:index\.html|[a-z0-9-]+\.(?:css|js)|assets\/[\w./-]+)$/.test(path) || path.split("/").some(part => part.startsWith("."))) {
     response.writeHead(404).end();
     return;
   }

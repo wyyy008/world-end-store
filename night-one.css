@@ -1,0 +1,599 @@
+/* Shared interface material: muted ink, warm varnish, paper only for readable objects. */
+:root {
+  --frame: #111a18;
+  --frame-strong: #15211d;
+  --ground: #14201d;
+  --surface: #192520;
+  --raised: #22302a;
+  --active: #2d3c32;
+  --border: #3d4c42;
+  --rule: #303e35;
+  --control: #656d58;
+  --text: #f1e6d1;
+  --muted: #c8c6b6;
+  --faint: #a9ac99;
+  --accent: #e5b876;
+  --accent-soft: #302b21;
+  --accent-ink: #f3d4a3;
+  --radius-card: 8px;
+  --radius-control: 5px;
+  --radius-sheet: 10px;
+}
+:where(.primary-button, .secondary-button, .nav-item, .mobile-nav-item, .dialog-close) {
+  -webkit-tap-highlight-color: transparent;
+}
+:where(.primary-button, .secondary-button):not(:disabled):focus-visible {
+  outline: 2px solid #f7dca8;
+  outline-offset: 3px;
+}
+.game-dialog .dialog-close {
+  min-width: 44px;
+  min-height: 44px;
+}
+#open-settings-nav, #open-memory,
+.v7-first-night .v7-topbar-tools button {
+  background-color: transparent;
+  background-repeat: no-repeat;
+  background-size: 16px 16px;
+  background-position: 9px center;
+  padding-inline-start: 31px;
+}
+#open-settings-nav, #v7-open-settings { background-image: url("assets/night-one/controls/nav-settings.svg"); }
+#open-memory, #v7-open-memory { background-image: url("assets/night-one/controls/nav-evidence.svg"); }
+#open-settings-nav:hover, #open-memory:hover, .v7-first-night .v7-topbar-tools button:hover { background-color: #2a3b32; }
+
+.v7-first-night .topbar {
+  background: #152322;
+  border-block-end: 1px solid #586258;
+}
+.shift-location { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.shift-location img { flex: none; }
+.shift-location strong { color: #efe3cc; font: 600 16px / 1.2 "Songti SC", "SimSun", serif; }
+.shift-location time {
+  margin: 0;
+  border-inline-start: 1px solid #6f7467;
+  padding-inline-start: 10px;
+  color: #e2c89e;
+  font: 14px / 1.2 Consolas, monospace;
+}
+.v7-topbar-tools { gap: 2px; }
+.v7-first-night .v7-topbar-tools button { border-radius: 2px; font-size: 13px; }
+@media (max-width: 360px) {
+  .shift-location { gap: 5px; }
+  .shift-location strong { font-size: 14px; white-space: nowrap; }
+  .shift-location img { display: none; }
+  .shift-location time { padding-inline-start: 6px; font-size: 12px; }
+}
+
+/* A short reference sheet and a single scrollable settings panel. */
+#help-dialog, #settings-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: min(86dvh, 780px);
+  border-radius: 4px;
+  padding: 0;
+}
+#help-dialog { color: #302e26; background: #eadfc8; border: 1px solid #b8a68b; }
+#help-dialog .dialog-head, #settings-dialog .dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  align-items: center;
+  margin: 0;
+  padding: 8px 18px;
+  border-bottom: 1px solid #9d927b;
+  background: #e7d8bb;
+}
+#help-dialog h2, #settings-dialog h2 { margin: 0; font: 600 23px / 1.35 "Songti SC", "SimSun", serif; }
+#help-dialog h2, #help-dialog .dialog-close { color: #322f23; }
+#help-dialog .dialog-close { border-color: #958870; background: transparent; border-radius: 2px; }
+#help-dialog .help-list { gap: 0; margin: 0; padding: 4px 18px 12px; }
+#help-dialog .help-list p {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #b5a990;
+  color: #433f32;
+  font-size: 15px;
+  line-height: 1.65;
+}
+#help-dialog .help-list p:last-child { border-bottom: 0; }
+#help-dialog .help-list strong { color: #35463a; font-family: "Songti SC", "SimSun", serif; }
+#settings-dialog { color: #eee5d4; border: 1px solid #727967; background: #1c2a27; }
+#settings-dialog .dialog-head { background: #23342e; border-color: #626c5e; }
+#settings-dialog > .dialog-intro, #settings-dialog .settings-list { margin: 10px 18px; }
+#settings-dialog .settings-list { gap: 0; }
+#settings-dialog .setting-row {
+  border: 0;
+  border-block-end: 1px solid #47564a;
+  border-radius: 0;
+  padding: 10px 0;
+  background: transparent;
+}
+#settings-dialog .setting-row:has(input[type="range"]) {
+  grid-template-columns: minmax(0, 1fr) minmax(76px, 36%) 4ch;
+  gap: 8px;
+}
+#settings-dialog .setting-row-toggle, #settings-dialog .setting-row:has(select) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+#settings-dialog :is(select, .speed-option, .save-actions button) { min-height: 44px; }
+#settings-dialog .setting-row input[type="range"] { height: 44px; }
+#settings-dialog .setting-row output { font: 13px / 1 Consolas, monospace; color: #e6cf9b; }
+#settings-dialog .save-section { margin-top: 12px; }
+#settings-dialog .settings-actions { margin-block: 12px; }
+@media (max-width: 480px) {
+  #help-dialog .help-list p { grid-template-columns: 1fr; gap: 3px; padding-block: 10px; }
+  #settings-dialog .setting-row-speed { grid-template-columns: 1fr; }
+  #settings-dialog .speed-options { flex-wrap: wrap; }
+}
+
+.v7-first-night.v7-door-focus {
+  --v7-width: min(980px, max(43rem, calc((100svh - 258px) * 1.57)));
+}
+.v7-first-night.v7-door-focus .counter-stage:is([data-flow="visitor"], [data-flow="visitor-result"]) {
+  aspect-ratio: 1.57;
+  background: #13211f;
+  height: auto;
+  overflow: hidden;
+  border: 1px solid #35453b;
+  border-radius: 6px 6px 0 0;
+}
+.v7-first-night.v7-door-focus .counter-stage::before,
+.v7-first-night.v7-door-focus .counter-stage::after {
+  content: none;
+}
+.v7-door-focus .counter-stage-caption { display: none; }
+.v7-bell-station {
+  position: absolute;
+  height: 100%;
+  min-width: 100%;
+  aspect-ratio: 3 / 2;
+  left: 50%;
+  transform: translateX(-50%);
+  background: url("assets/night-one/scenery/station.jpg") center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+.v7-bell-handle {
+  position: absolute;
+  z-index: 2;
+  left: max(24px, 20.7%);
+  top: 59.7%;
+  width: 48px;
+  height: max(54px, 17.5%);
+  transform: translate(-50%, -50%);
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #f9e3b8;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.v7-bell-handle::before {
+  content: "";
+  position: absolute;
+  inset: 2px 13px;
+  border: 1px solid #f3d2989c;
+  border-radius: 8px;
+  background: #fbd3a10c;
+  box-shadow: 0 0 14px #ffc37735;
+}
+.v7-bell-handle span {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 12px);
+  transform: translateY(-50%);
+  padding: 3px 8px;
+  border: 1px solid #ba9165;
+  border-radius: 2px;
+  background: #182521;
+  box-shadow: 1px 2px 6px #050c09a8;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.v7-bell-handle:is(:active, [data-button-down])::before {
+  border-color: #ffe4ad;
+  background: #ffcb6b59;
+  box-shadow: inset 0 2px 5px #1d1a13b8, 0 0 16px #f8bc6b60;
+}
+.v7-bell-handle:is(:active, [data-button-down]) span { color: #222a23; background: #e9c68f; }
+@media (hover: hover) {
+  .v7-bell-handle:hover:not(:active, [data-button-down]) span { border-color: #ffe3a9; color: #fff2db; }
+}
+.v7-bell-figure {
+  position: absolute;
+  left: 62%;
+  bottom: 37%;
+  height: 21%;
+  max-width: 21%;
+  width: auto;
+  transform: translateX(-50%);
+  filter: brightness(.78);
+}
+.v7-door-focus .v7-door-clock {
+  z-index: 4;
+  min-width: 82px;
+  text-align: center;
+  padding: 9px 12px;
+  border: 0;
+  color: #f6d499;
+  background: #131e1c url("assets/night-one/controls/bell-clock.svg") center / 100% 100%;
+  letter-spacing: .07em;
+}
+.v7-door-focus .night-one-interaction:is(.visitor-interaction, .visitor-result-interaction) {
+  padding: clamp(11px, 2vw, 22px);
+  border: 1px solid #35453b;
+  border-top: 0;
+  border-radius: 0 0 6px 6px;
+  background: #172522;
+}
+.v7-door-focus .night-one-interaction > p {
+  margin-block: 4px 13px;
+}
+.v7-door-focus .visitor-choices button {
+  --bell-key: url("assets/night-one/controls/bell-open.svg");
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid transparent;
+  padding: 9px 14px;
+  background: #24352e var(--bell-key) center / 100% 100% no-repeat;
+  transition: filter 130ms ease, transform 110ms ease;
+  text-align: start;
+}
+.v7-door-focus [data-visitor-choice="wait"] { --bell-key: url("assets/night-one/controls/bell-wait.svg"); }
+.v7-door-focus [data-visitor-choice="verify"] { --bell-key: url("assets/night-one/controls/bell-verify.svg"); }
+.v7-door-focus .visitor-choices button:hover { background: #24352e var(--bell-key) center / 100% 100% no-repeat; filter: brightness(1.13); }
+.v7-door-focus .visitor-choices button:active { background: #24352e var(--bell-key) center / 100% 100% no-repeat; transform: translateY(2px); filter: brightness(.9); }
+.v7-door-focus #revisit-shop { margin-top: 6px; text-decoration: none; background: url("assets/night-one/controls/bell-return.svg") center / 100% 100% no-repeat; }
+.v7-door-focus #revisit-shop:hover { color: #ffe0ac; }
+.v7-door-focus #continue-after-third-visitor {
+  background: #e1c49a url("assets/night-one/controls/evidence-submit.svg") center / 100% 100% no-repeat;
+  color: #f5e7d0;
+  border-radius: 4px;
+}
+@media (max-width: 600px) {
+  .v7-first-night.v7-door-focus .counter-stage:is([data-flow="visitor"], [data-flow="visitor-result"]) {
+    aspect-ratio: 1.14;
+  }
+  .v7-door-focus .night-one-interaction h3 { font-size: clamp(18px, 5vw, 24px); }
+  .v7-door-focus .visitor-choices button { font-size: .96rem; }
+  .v7-door-focus .visitor-choices button span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v7-door-focus .visitor-choices button { transition: none; }
+  .v7-door-focus .counter-stage[data-flow="visitor"] { animation: none; }
+}
+
+/* The entrance is staged behind the counter. The frame only moves as she arrives. */
+.v7-first-night .vn-stage[data-v7-umbrella-checkout]:not([data-v7-umbrella-outcome]) .vn-character::before {
+  position: absolute;
+  inset: auto 26% 1% 29%;
+  height: 5%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #27170edb, #2a1c1233 64%, transparent 76%);
+  content: "";
+  pointer-events: none;
+}
+.v7-first-night .vn-stage[data-acheng-entrance="true"] .portrait-art {
+  animation: acheng-clears-door 560ms ease-out both;
+}
+@keyframes acheng-clears-door {
+  0% { transform: translate(-36px, 2px); clip-path: inset(0 53% 0 0); opacity: .65; }
+  55% { clip-path: inset(0 12% 0 0); opacity: 1; }
+  100% { transform: translate(0, 0); clip-path: inset(0); }
+}
+.v7-first-night .vn-stage .v7-umbrella-passed {
+  z-index: 8;
+  pointer-events: none;
+  animation: umbrella-leaves-counter 360ms ease-out both;
+}
+.v7-door-after-handoff { animation: door-after-handoff 360ms ease-out both; }
+@keyframes umbrella-leaves-counter {
+  0% { transform: translate(0, 0); opacity: 1; }
+  57% { transform: translate(28cqw, -20px) rotate(-8deg); opacity: 1; }
+  100% { transform: translate(32cqw, -34px) rotate(-10deg); opacity: 0; visibility: hidden; }
+}
+@keyframes door-after-handoff {
+  0%, 55% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* Each answer leaves its own visible trace at the door. */
+.v7-bell-door-light {
+  position: absolute;
+  inset: 24% auto 22% 13%;
+  width: 12%;
+  background: linear-gradient(98deg, #1417158c 0%, #c9a7790d 39%, #f3d3a287 46%, #bb926113 53%, transparent 75%);
+  clip-path: polygon(16% 0, 44% 3%, 82% 99%, 24% 100%);
+  animation: bell-trace-appear 270ms ease-out both;
+}
+.v7-bell-water i {
+  position: absolute;
+  width: var(--water-width, 3.3%);
+  height: var(--water-height, 4.7%);
+  left: var(--water-x);
+  bottom: var(--water-y);
+  transform: rotate(var(--water-angle, -23deg)) skewX(-11deg) scaleY(.69);
+  background:
+    radial-gradient(ellipse 42% 34% at 45% 31%, #202529e6 27%, #192025cf 69%, #d8ad6750 84%, transparent 99%),
+    radial-gradient(ellipse 29% 19% at 55% 79%, #192127e0 34%, #202622a0 73%, #c0904f43 86%, transparent 99%);
+  animation: bell-trace-appear 220ms ease-out var(--water-delay, 0ms) both;
+}
+.v7-bell-water i:nth-child(1) { --water-x: 23%; --water-y: 2%; }
+.v7-bell-water i:nth-child(2) { --water-x: 30%; --water-y: 10%; --water-width: 2.8%; --water-height: 4%; --water-angle: -36deg; --water-delay: 45ms; }
+.v7-bell-water i:nth-child(3) { --water-x: 34%; --water-y: 17%; --water-width: 2.4%; --water-height: 3.2%; --water-delay: 90ms; }
+.v7-bell-water i:nth-child(4) { --water-x: 39%; --water-y: 24%; --water-width: 2%; --water-height: 2.5%; --water-angle: -43deg; --water-delay: 135ms; }
+@keyframes bell-trace-appear {
+  from { opacity: .22; }
+  to { opacity: 1; }
+}
+.v7-bell-umbrella {
+  position: absolute;
+  inset: 0;
+}
+.v7-bell-umbrella .ex-left-umbrella {
+  left: 22%;
+  top: 94%;
+  width: clamp(60px, 13%, 109px);
+  animation: bell-umbrella-settles 340ms ease-out both;
+}
+.v7-bell-umbrella .ex-left-umbrella::before {
+  background: url("assets/night-one/props/umbrella.webp") center / 100% 100% no-repeat;
+  clip-path: none;
+}
+@keyframes bell-umbrella-settles {
+  0% { transform: translate(-98%, -10%) rotate(calc(var(--v7-umbrella-angle) + 13deg)); }
+  70% { transform: translate(-98%, -10%) rotate(calc(var(--v7-umbrella-angle) - 2deg)); }
+  100% { transform: translate(-98%, -10%) rotate(var(--v7-umbrella-angle)); }
+}
+.v7-door-focus .v7-bell-proof {
+  display: grid;
+  grid-template-columns: minmax(140px, 230px) minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 16px;
+  margin-block: 9px 14px;
+}
+.v7-bell-proof .ex-recording {
+  background: #211a13;
+  padding: 5px;
+  border: 2px solid #ab8b59;
+  border-radius: 3px;
+}
+.v7-bell-proof .ex-record-caption { font-size: 12px; }
+@media (max-width: 620px) {
+  .v7-door-focus .v7-bell-proof { grid-template-columns: minmax(122px, 46%) minmax(0, 1fr); }
+  .v7-door-focus .v7-bell-proof blockquote { margin: 0; font-size: 12px; }
+  .v7-bell-umbrella .ex-left-umbrella { left: 27%; width: 22%; }
+}
+.reduce-motion .v7-first-night .vn-stage[data-acheng-entrance="true"] .portrait-art,
+.reduce-motion .v7-first-night .vn-stage .v7-umbrella-passed,
+.reduce-motion :is(.v7-door-after-handoff, .v7-bell-door-light, .v7-bell-water i, .v7-bell-umbrella .ex-left-umbrella) {
+  animation: none;
+}
+.reduce-motion .vn-stage .v7-umbrella-passed { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .v7-first-night .vn-stage[data-acheng-entrance="true"] .portrait-art,
+  .v7-first-night .vn-stage .v7-umbrella-passed,
+  :is(.v7-door-after-handoff, .v7-bell-door-light, .v7-bell-water i, .v7-bell-umbrella .ex-left-umbrella) {
+    animation: none;
+  }
+  .vn-stage .v7-umbrella-passed { visibility: hidden; }
+}
+
+/* The counter and the door share a sightline. The writing sits beside the glass. */
+.v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-dialogue,
+.v7-door-focus .night-one-interaction:is(.visitor-interaction, .visitor-result-interaction) {
+  background: linear-gradient(145deg, #203536, #142324 70%);
+  color: #eee5cf;
+  padding: 18px clamp(18px, 3vw, 46px) max(20px, env(safe-area-inset-bottom));
+  min-width: 0;
+}
+.v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-dialogue-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid #91a4a04a;
+  margin: 0 0 12px;
+}
+.v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-dialogue-head strong {
+  color: #edc994;
+  font: 600 clamp(20px, 2.3vw, 31px)/1.3 var(--display-font);
+  letter-spacing: .06em;
+}
+.v7-first-night .trade-dialog .v7-umbrella-register {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px 10px;
+}
+.v7-first-night .trade-dialog :is(.v7-guest-line, .v7-umbrella-reply blockquote) {
+  grid-column: 1 / -1;
+  color: #f7ecd9;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: 500 clamp(19px, 1.75vw, 25px)/1.6 var(--display-font);
+  text-wrap: pretty;
+}
+.v7-first-night .trade-dialog .v7-umbrella-register-display {
+  align-self: stretch;
+  grid-column: 1 / -1;
+  gap: 2px 7px;
+  padding: 10px 13px;
+  background: #dfcfac;
+  border: 0;
+  border-block: 2px solid #b4a17d;
+  border-radius: 1px;
+  color: #322c23;
+  box-shadow: 0 2px 4px #09111675;
+  font-size: 14px;
+}
+.v7-first-night .trade-dialog .v7-umbrella-register-display:has(+ .v7-umbrella-proof) { grid-column: 1; }
+.v7-first-night .trade-dialog .v7-umbrella-register-display strong { color: #322c23; font-size: 22px; }
+.v7-first-night .trade-dialog .v7-umbrella-register-display .v7-deposit-record {
+  padding-top: 5px;
+  border-top: 1px dashed #958164;
+  color: #543e2c;
+  font-size: 13px;
+}
+.v7-first-night .trade-dialog .v7-umbrella-proof {
+  align-self: stretch;
+  display: flex;
+  flex-flow: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  margin: 0;
+  border: 1px solid #849089;
+  background: #263534;
+}
+.v7-first-night .trade-dialog .v7-umbrella-proof-visual {
+  display: block;
+  width: clamp(76px, 8vw, 104px);
+  height: 47px;
+  border: 0;
+  border-radius: 0;
+  background: #122023;
+}
+.v7-first-night .trade-dialog .v7-umbrella-proof figcaption { color: #d2cfba; font-size: 12px; }
+.v7-first-night .trade-dialog .v7-umbrella-register .v7-umbrella-actions {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr;
+  gap: 0;
+  margin-top: 2px;
+}
+.v7-first-night .trade-dialog .v7-umbrella-actions :is([data-v7-umbrella-deal], [data-v7-verify-umbrella]),
+.v7-door-focus .visitor-choices button {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  min-height: 46px;
+  padding: 8px 5px;
+  border: 0;
+  border-bottom: 1px solid #92a39a4d;
+  border-radius: 0;
+  background: transparent;
+  text-align: left;
+  color: #f1e8d2;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.v7-first-night .trade-dialog .v7-umbrella-actions button::before,
+.v7-door-focus .visitor-choices button::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid #c7aa79;
+  border-width: 1px 1px 0 0;
+  transform: rotate(45deg);
+}
+.v7-door-focus .visitor-choices button span { grid-column: 2; margin-top: 2px; }
+.v7-first-night .trade-dialog .v7-umbrella-actions button:is(:hover, :focus-visible),
+.v7-door-focus .visitor-choices button:is(:hover, :focus-visible) {
+  background: #96b7a61c;
+  color: #ffddb1;
+}
+.v7-first-night .trade-dialog .v7-umbrella-actions button:active,
+.v7-door-focus .visitor-choices button:active { background: #728b773d; transform: translateY(1px); }
+.v7-first-night .trade-dialog .v7-umbrella-reply #trade-continue,
+.v7-door-focus #continue-after-third-visitor {
+  min-height: 46px;
+  margin-top: 16px;
+  border: 1px solid #ead6a9;
+  border-radius: 2px;
+  padding: 9px 16px;
+  background: #d7c297;
+  color: #292a22;
+}
+.v7-door-focus .night-one-interaction h3 {
+  font: 600 clamp(21px, 2.15vw, 30px)/1.35 var(--display-font);
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.v7-door-focus .night-one-interaction > p {
+  color: #e0dece;
+  line-height: 1.8;
+  margin: 0 0 12px;
+}
+.v7-door-focus .visitor-choices { grid-auto-flow: row; gap: 0; }
+.v7-door-focus .visitor-result-interaction blockquote { color: #cdb792; }
+@media (min-width: 880px) {
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog.is-vn {
+    height: 100dvh;
+    padding: clamp(15px, 3.4vmin, 40px);
+    background: #101b1d;
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog.is-vn .vn-shell {
+    margin: auto;
+    max-width: 1550px;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 31vw, 470px);
+    grid-template-rows: minmax(0, 1fr);
+    border: 1px solid #56605a;
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-dialogue {
+    justify-content: safe center;
+    max-height: none;
+    border: 0;
+    border-left: 1px solid #6e7565;
+    padding-block: clamp(50px, 8vh, 95px);
+    padding-inline: clamp(20px, 2.5vw, 40px);
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .dialog-head {
+    top: calc(clamp(15px, 3.4vmin, 40px) + 6px);
+    right: calc(clamp(15px, 3.4vmin, 40px) + 6px);
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-stage[data-v7-umbrella-checkout]:not([data-v7-umbrella-outcome]) .vn-character {
+    bottom: 20%;
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .v7-umbrella-register { row-gap: 20px; }
+  .v7-first-night.v7-door-focus { --v7-width: min(1410px, calc(100vw - 40px)); }
+  .v7-first-night.v7-door-focus .counter-zone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(290px, 29vw, 420px);
+    align-items: stretch;
+    border: 1px solid #536059;
+    margin-top: clamp(0px, 4vh, 44px);
+  }
+  .v7-first-night.v7-door-focus .counter-stage:is([data-flow="visitor"], [data-flow="visitor-result"]) {
+    min-height: min(64vh, 620px, 61vw);
+    aspect-ratio: auto;
+    container-type: size;
+    border: 0;
+    border-radius: 0;
+  }
+  .v7-door-focus .v7-bell-station {
+    top: 50%;
+    width: max(100%, 150cqh);
+    height: auto;
+    transform: translate(-50%, -50%);
+  }
+  .v7-door-focus .counter-zone .customer-frame { display: flex; }
+  .v7-door-focus .night-one-interaction:is(.visitor-interaction, .visitor-result-interaction) {
+    flex: 1;
+    display: flex;
+    justify-content: safe center;
+    flex-direction: column;
+    border: 0;
+    border-left: 1px solid #697668;
+    border-radius: 0;
+    padding: 20px clamp(20px, 2.2vw, 35px);
+  }
+  .v7-door-focus .v7-bell-proof { grid-template-columns: 1fr; }
+  .v7-door-focus .v7-bell-proof .ex-recording { max-width: 215px; }
+  .v7-door-focus #continue-after-third-visitor { align-self: flex-start; }
+}
+@media (max-width: 879px) {
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog.is-vn { height: 100dvh; }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-dialogue {
+    max-height: 57dvh;
+    padding-block: 7px max(13px, env(safe-area-inset-bottom));
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-dialogue-head { margin-bottom: 6px; }
+  .v7-first-night .trade-dialog .v7-umbrella-register { gap: 8px; }
+  .v7-first-night .trade-dialog .v7-guest-line { font-size: 18px; line-height: 1.5; }
+  .v7-door-focus .visitor-choices button span { display: none; }
+}

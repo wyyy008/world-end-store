@@ -11,20 +11,27 @@
     <meta property="og:image" content="https://wyyy008.github.io/world-end-store/assets/scenes/road-wide.jpg">
     <title>世界尽头的便利店 · 第一夜</title>
     <link rel="icon" href="assets/brand-mark.svg" type="image/svg+xml">
-    <link rel="preload" href="assets/fonts/ibm-plex-sans-400.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="assets/fonts/ibm-plex-sans-600.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="styles.css?v=6.0.2">
-    <link rel="stylesheet" href="exploration.css?v=6.0.2">
-    <link rel="stylesheet" href="chapter-transition.css?v=6.0.2">
-    <link rel="stylesheet" href="opening.css?v=4.4">
-    <script src="content.js?v=6.0.2" defer></script>
-    <script src="audio.js?v=6.0.2" defer></script>
-    <script src="scene-manager.js?v=6.0.2" defer></script>
-    <script src="chapter-transition.js?v=6.0.2" defer></script>
+    <script>
+      if (location.protocol === "file:") document.documentElement.classList.add("local-files");
+    </script>
+    <link rel="stylesheet" href="styles.css?v=7.0.8">
+    <link rel="stylesheet" href="exploration.css?v=7.0.4">
+    <link rel="stylesheet" href="chapter-transition.css?v=7.0.0">
+    <link rel="stylesheet" href="v7.css?v=7.0.4">
+    <link rel="stylesheet" href="opening.css?v=7.0.8">
+    <link rel="stylesheet" href="night-one.css?v=7.0.8">
+    <link rel="stylesheet" href="night-one-checkout.css?v=7.0.8">
+    <link rel="stylesheet" href="night-one-shelf.css?v=7.0.8">
+    <link rel="stylesheet" href="night-one-investigate.css?v=7.0.8">
+    <link rel="stylesheet" href="night-one-explore.css?v=7.0.8">
+    <script src="content.js?v=7.0.0" defer></script>
+    <script src="audio.js?v=7.0.8" defer></script>
+    <script src="scene-manager.js?v=7.0.8" defer></script>
+    <script src="chapter-transition.js?v=7.0.0" defer></script>
     <script src="chapter-replay.js?v=6.0" defer></script>
-    <script src="game.js?v=6.0.2" defer></script>
+    <script src="game.js?v=7.0.8" defer></script>
     <script src="save-tools.js?v=6.0" defer></script>
-    <script src="opening.js?v=4.1" defer></script>
+    <script src="opening.js?v=7.0.7" defer></script>
   </head>
   <body>
     <svg class="portrait-sprite" aria-hidden="true" focusable="false">
@@ -68,70 +75,46 @@
       <div class="opening-scene">
         <div class="opening-art" aria-hidden="true"></div>
         <div class="opening-shade" aria-hidden="true"></div>
-        <div class="opening-rain" aria-hidden="true"></div>
-        <div class="opening-lamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="opening-copy" aria-live="polite">
-          <p class="opening-line opening-line-one">如果你有机会留住一段即将消失的过去，</p>
-          <p class="opening-line opening-line-two">你愿意付出什么代价？</p>
+          <p class="opening-line opening-line-one" hidden>如果你有机会留住一段即将消失的过去，</p>
+          <p class="opening-line opening-line-two" hidden>你愿意付出什么代价？</p>
         </div>
-        <div class="opening-end">
-          <img src="assets/brand-mark.svg" alt="" width="64" height="64">
-          <h2>世界尽头的<br>便利店</h2>
-          <p>EVERY MEMORY HAS A PRICE.</p>
-          <button type="button" id="opening-start">开始营业</button>
+        <div class="opening-end" hidden>
+          <h2 class="shop-wordmark"><span>世界尽头的</span><strong>便利店</strong></h2>
+          <button class="shop-menu-action shop-sign" type="button" id="opening-start" aria-labelledby="opening-start-label">
+            <span id="opening-start-label">开始营业</span>
+            <small id="opening-bookmark" hidden></small>
+          </button>
         </div>
-        <button type="button" class="opening-skip" id="opening-skip">跳过动画</button>
-        <button type="button" class="opening-sound" id="opening-sound">开启雨声</button>
+        <div class="opening-tools">
+          <button type="button" id="opening-sound" aria-pressed="false">开启雨声</button>
+          <button type="button" id="opening-skip">跳过动画</button>
+          <button type="button" id="opening-repeat" hidden>重播</button>
+        </div>
       </div>
     </dialog>
     <section class="title-screen" id="title-screen" aria-labelledby="game-title">
-      <div class="title-panel">
-        <div class="title-main">
-          <div>
-            <h1 id="game-title" class="title-brand"><img src="assets/brand-mark.svg" alt="" width="72" height="72"><span>世界尽头的<br><strong>便利店</strong></span></h1>
-            <p class="title-subtitle">没有收件人的包裹</p>
-            <p class="title-edition">八夜试玩</p>
-            <p class="title-premise">末班车走了，门边的女孩还在等人。货架上有三件货没摆好，柜台下还有一个没写收件人的包裹。第八夜的第一班车来以前，得替它找到去处。</p>
-            <div class="title-ticket" aria-hidden="true">
-              <span class="title-ticket-stub">雾港 · 末班车</span>
-              <strong>第八夜 · 第一班车</strong>
-              <span class="title-ticket-status">未到站</span>
-            </div>
-          </div>
-          <div class="title-actions">
-            <button class="title-action primary-button" id="new-game-button" type="button">
-              <span>推门进去</span>
-          <small id="new-game-meta">新游戏 · 从第一夜开始</small>
-            </button>
-            <button class="title-action secondary-button" id="continue-game-button" type="button">
-              <span id="continue-game-label">继续游戏</span>
-              <small id="continue-game-meta">暂无存档</small>
-            </button>
-            <button class="text-button title-help-button" id="open-help" type="button">玩法说明</button>
-            <button class="text-button title-help-button" id="open-achievements" type="button">
-              成就
-              <span id="achievement-count">0 / 10</span>
-            </button>
-            <button class="text-button title-help-button" id="open-settings" type="button">设置</button>
-            <button class="text-button title-help-button" id="replay-opening" type="button">重看开屏动画</button>
-          </div>
+      <div class="shop-menu">
+        <div class="shop-menu-story">
+          <h1 id="game-title" class="shop-wordmark"><span>世界尽头的</span><strong>便利店</strong></h1>
+          <p class="shop-chapter">没有收件人的包裹</p>
         </div>
-        <aside class="title-side" aria-label="夜里的店">
-          <div class="title-street" aria-hidden="true">
-            <div class="title-window">
-              <img class="title-logo" src="assets/scenes/opening-wide.jpg" alt="雨夜的便利店与公交站">
-            </div>
-            <div class="title-timetable" aria-hidden="true">
-              <span>末班车 · 23:40</span>
-              <span>第一班车 · 04:30</span>
-              <small>雾港公交站</small>
-            </div>
-          </div>
-          <div class="title-route-copy">
-            <strong>“请在第八夜第一班车前，替我找到去处。”</strong>
-            <p>柜台下面的包裹，一直没有人来取。</p>
-          </div>
-        </aside>
+        <div class="shop-menu-actions">
+          <button class="shop-menu-action shop-sign primary-button" id="new-game-button" type="button" aria-labelledby="new-game-label" aria-describedby="new-game-meta">
+            <span id="new-game-label">推门进去</span>
+            <small id="new-game-meta">从第一夜开始</small>
+          </button>
+          <button class="shop-menu-action shop-sign secondary-button" id="continue-game-button" type="button" aria-labelledby="continue-game-label" aria-describedby="continue-game-meta">
+            <span id="continue-game-label">继续游戏</span>
+            <small id="continue-game-meta">暂无存档</small>
+          </button>
+        </div>
+        <nav class="shop-menu-tools" aria-label="标题菜单">
+          <button id="open-help" type="button">玩法说明</button>
+          <button id="open-settings" type="button">设置</button>
+          <button id="open-achievements" type="button">成就 <span id="achievement-count">0 / 10</span></button>
+          <button id="replay-opening" type="button">重看开场</button>
+        </nav>
       </div>
     </section>
 
@@ -178,6 +161,13 @@
 
       <div class="frame-main">
         <header class="topbar">
+          <div class="v7-topbar" hidden>
+            <div class="shift-location"><img src="assets/brand-mark.svg" width="28" height="28" alt=""><strong>雾港便利店</strong><time id="v7-clock">22:40</time></div>
+            <div class="v7-topbar-tools">
+              <button id="v7-open-memory" type="button">记忆册</button>
+              <button id="v7-open-settings" type="button">设置</button>
+            </div>
+          </div>
           <button class="mobile-menu-button" id="open-nav" type="button" aria-label="打开菜单">
             <span></span><span></span><span></span>
           </button>
@@ -186,6 +176,7 @@
             世界尽头的便利店
           </div>
           <p class="topbar-scope" id="topbar-scope">第 1 夜 · 雾港公交站</p>
+          <time class="ex-toolbar-clock" id="ex-toolbar-clock">22:40</time>
           <div class="topbar-status">
             <span class="status-dot" aria-hidden="true"></span>
             <span id="topbar-status-text">正在营业</span>
@@ -332,7 +323,7 @@
         </div>
         <div class="vn-dialogue" id="vn-dialogue">
           <div class="vn-dialogue-head">
-            <strong id="vn-speaker">旁白</strong>
+            <strong id="vn-speaker" hidden></strong>
             <span id="vn-hint">点击或按空格继续</span>
           </div>
           <p class="vn-text" id="vn-text"></p>
@@ -374,7 +365,7 @@
         </div>
         <div class="vn-dialogue" id="finale-dialogue">
           <div class="vn-dialogue-head">
-            <strong id="finale-speaker">旁白</strong>
+            <strong id="finale-speaker" hidden></strong>
             <span id="finale-hint">点击继续</span>
           </div>
           <p class="vn-text" id="finale-text"></p>
@@ -453,6 +444,7 @@
         <button class="mobile-nav-item" id="mobile-memory" type="button">记忆册</button>
         <button class="mobile-nav-item" id="mobile-characters" type="button">人物档案</button>
         <button class="mobile-nav-item" id="mobile-settings" type="button">设置</button>
+        <button class="mobile-nav-item" id="mobile-return-title" type="button">返回标题</button>
         <button class="mobile-nav-item" id="mobile-route-nav" type="button" disabled>明日路线 · 打烊后</button>
       </div>
     </dialog>
@@ -479,16 +471,10 @@
         <button class="dialog-close" type="button" data-close="help-dialog" aria-label="关闭">×</button>
       </div>
       <div class="help-list">
-        <p><strong>主线</strong>在第八夜第一班车到站前，把五封没有送出的信送到五个人手里，再决定没有收件人的包裹去哪里。</p>
-        <p><strong>今晚</strong>首章目标下方会直接写出这一夜的可执行目标。完成上车条件，旧票机才会给你车票。</p>
-        <p><strong>人物回忆</strong>会随着柜台前的交谈自然穿插，读完就回到当前这一夜。人物档案只用来回看你已经历的片段。</p>
-        <p><strong>第一夜</strong>先点收银机，为第一位客人结账。接待阿澄后整理货架。查到不对劲的地方，可以在记忆册把两条线索放在一起。</p>
-        <p><strong>时间</strong>每夜有六盏灯。经营补货、打烊前的小事和接待常客会消耗时间。探索、解谜、返回和阅读线索都不耗时。</p>
-        <p><strong>顾客</strong>读他们做了什么、留下了什么，而不是刷好感度。</p>
-        <p><strong>打烊</strong>选择留下一件东西。它会跟着店进入下一夜。</p>
-        <p><strong>通行</strong>每夜都有通行条件。达成后打烊时会从特殊渠道得到一张车票；没有车票也能走，但店会被动漂移并损失 ¥5。</p>
-        <p><strong>小事</strong>每夜的小事是达成通行条件的一条路，也会在后面打开新的回应。</p>
-        <p><strong>结局</strong>最后一夜先听完五个人各自的去向，再决定把包裹拆开、封存，或带着它继续上路。</p>
+        <p><strong>开门接客</strong>第一夜有人在玻璃门外等你。点门让他进来。到了柜台，点他放下的商品逐件扫码。</p>
+        <p><strong>查一查</strong>在店里点想细看的东西。留下的记录可以在线索册里摊开对照，拿不准就回现场再看一眼。</p>
+        <p><strong>六盏灯</strong>每夜有六格营业时间。补货、整理货架会用掉时间。看东西、读对话和来回走动都可以慢慢来。</p>
+        <p><strong>收班与续玩</strong>打烊时选一样东西留给下一夜。中途离开会自动存档，下次从标题接着玩。</p>
       </div>
     </dialog>
 
@@ -538,6 +524,14 @@
             <small>关闭人物呼吸、登场和选择反馈的移动动画</small>
           </span>
           <input id="setting-reduced-motion" type="checkbox">
+        </label>
+        <label class="setting-row" for="setting-guide-mode">
+          <span><strong>首夜引导</strong><small>可随时更改</small></span>
+          <select id="setting-guide-mode">
+            <option value="natural">自然引导</option>
+            <option value="off">关闭主动引导</option>
+            <option value="detailed">详细教学</option>
+          </select>
         </label>
         <div class="setting-row setting-row-speed">
           <span>

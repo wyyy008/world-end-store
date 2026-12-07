@@ -1,0 +1,675 @@
+/* The counter art stays fixed as goods settle along its front edge. */
+.v7-first-night .counter-stage:is([data-flow="sale"], [data-flow="receipt"]) {
+  background: #3b271e url("assets/night-one/scenery/checkout.webp") center bottom / cover no-repeat;
+}
+
+.v7-first-night .counter-stage[data-flow="receipt"]::before { display: none; }
+
+.night-one-checkout-fixtures {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.night-one-checkout-fixtures > * { position: absolute; }
+.night-one-checkout-fixtures img {
+  display: block;
+  height: auto;
+  filter: drop-shadow(0 3px 3px #25160e9c);
+}
+.night-one-till { width: 22%; left: 2%; bottom: 7%; z-index: 1; }
+.night-one-till.is-open { bottom: 13%; }
+.night-one-till img, .night-one-scanner img { width: 100%; }
+.night-one-till-amount {
+  position: absolute;
+  inset: 11% 30% auto 30%;
+  transform: rotate(1.5deg);
+  text-align: end;
+  font: 650 clamp(9px, 1.62vw, 22px)/1 ui-monospace, monospace;
+  color: #d1e3a9;
+}
+.night-one-scanner { width: 12%; left: 24%; bottom: 10%; }
+.night-one-scan-lamp {
+  position: absolute;
+  top: 18%;
+  left: 61%;
+  width: 15%;
+  height: 9%;
+  border-radius: 2px;
+  background: #e05843;
+  transform: skewX(-13deg) rotate(-11deg);
+  opacity: .23;
+}
+.night-one-scan-lamp.is-scanned {
+  opacity: .58;
+  box-shadow: 0 0 6px #e5684eaa;
+}
+.night-one-scanner-target {
+  display: none;
+  position: absolute;
+  z-index: 9;
+  inset: auto auto calc(100% + 18px) 50%;
+  translate: -50% 0;
+  padding: 3px 7px;
+  border: 1px solid #a98c64;
+  border-radius: 2px;
+  background: #292e24;
+  color: #f8e8c7;
+  font: 600 12px/1.3 var(--font), sans-serif;
+  white-space: nowrap;
+}
+.night-one-scanner.is-seeking .night-one-scanner-target { display: block; }
+.night-one-scanner.is-in-range .night-one-scanner-target {
+  border-color: #d3e1a4;
+  color: #f1f7d5;
+  background: #365139;
+}
+.night-one-scanner.is-in-range .night-one-scan-lamp {
+  opacity: 1;
+  background: #c1e487;
+  box-shadow: 0 0 7px #abdc74;
+}
+.night-one-drawer { width: 19%; left: 4%; bottom: 2%; z-index: 1; }
+.night-one-payment.is-in-drawer { width: 8%; left: 10%; bottom: 5%; z-index: 3; }
+.night-one-cash-offer {
+  position: absolute;
+  z-index: 5;
+  left: 25%;
+  bottom: 3%;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  width: clamp(70px, 11%, 112px);
+  min-height: 44px;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  color: #302418;
+  cursor: pointer;
+}
+.night-one-cash-offer img {
+  display: block;
+  width: 100%;
+  filter: drop-shadow(0 2px 2px #271c13b3);
+}
+.night-one-cash-offer span {
+  padding: 2px 7px;
+  border: 1px solid #826a4c;
+  border-radius: 2px;
+  background: #ebd9b6;
+  font-size: clamp(12px, 1vw, 15px);
+  font-weight: 650;
+  white-space: nowrap;
+}
+.night-one-cash-offer:focus-visible { outline: 2px solid #ffdda2; outline-offset: 3px; }
+.night-one-cash-offer:is(:active, [data-button-down]) span { background: #c5b087; }
+.night-one-cash-offer:is(:active, [data-button-down]) img {
+  filter: brightness(1.17) drop-shadow(0 1px 1px #271c13b3);
+  transform: rotate(-3deg) translateY(-2px);
+  transform-origin: left bottom;
+}
+
+.v7-first-night .counter-stage[data-flow="sale"] .scene-hotspot[data-scene-scan],
+.night-one-settled-prop {
+  position: absolute;
+  display: grid;
+  width: max(54px, var(--checkout-prop-width, 14%));
+  height: auto;
+  place-content: end center;
+  place-items: end center;
+  min-height: 44px;
+  z-index: 4;
+  top: auto;
+  left: var(--checkout-prop-x);
+  bottom: 7%;
+  translate: -50% 0;
+  padding: 0 2px 1px;
+}
+
+.v7-first-night .counter-stage[data-flow="sale"] .scene-hotspot[data-scene-scan]::before { content: none; }
+
+.v7-first-night .counter-stage[data-flow="sale"] :is([data-scene-scan="umbrella"], [data-v7-tray-item="umbrella"]) {
+  --checkout-prop-x: 43%;
+  --checkout-prop-width: 19%;
+}
+.v7-first-night .counter-stage[data-flow="sale"] :is([data-scene-scan="coffee"], [data-v7-tray-item="coffee"]) {
+  --checkout-prop-x: 54%;
+  --checkout-prop-width: 9%;
+}
+.v7-first-night .counter-stage[data-flow="sale"] :is([data-scene-scan="bag"], [data-v7-tray-item="bag"]) {
+  --checkout-prop-x: 67%;
+  --checkout-prop-width: 12%;
+}
+
+.night-one-sale-prop {
+  display: block;
+  align-self: end;
+  width: 100%;
+  max-height: min(13vw, 130px);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #21140ace);
+  pointer-events: none;
+}
+.v7-first-night .scene-hotspot[data-scene-scan] { user-select: none; }
+.v7-first-night .scene-hotspot[data-scene-scan] .night-one-sale-prop {
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.v7-first-night .scene-hotspot[data-scene-scan]:is(:active, [data-button-down]) .night-one-sale-prop {
+  transform: translateY(-2px) scale(1.02);
+  filter: brightness(1.13) drop-shadow(0 4px 2px #21140a9c);
+}
+.v7-first-night .counter-stage .scene-hotspot[data-scene-scan].is-held {
+  z-index: 8;
+  outline: 0;
+  background: transparent;
+  filter: none;
+}
+.v7-first-night .scene-hotspot[data-scene-scan].is-held .night-one-sale-prop { cursor: grabbing; }
+.v7-first-night .scene-hotspot[data-scene-scan].is-held strong { opacity: .56; }
+.night-one-settled-prop { bottom: 2.5%; z-index: 3; pointer-events: none; }
+.scene-sale-umbrella .night-one-sale-prop { object-position: center 82%; }
+.v7-first-night .counter-stage .scene-hotspot[data-scene-scan] strong {
+  border: 1px solid #826a4c;
+  border-radius: 2px;
+  color: #2c2218;
+  padding: 4px 6px;
+  transform: none;
+  background: #e9d5b4;
+  white-space: nowrap;
+}
+
+/* The counter and the growing duplicate slip share the same work surface. */
+.v7-first-night:is([data-first-night-phase="sale"], [data-first-night-phase="receipt"]) {
+  --v7-width: min(1280px, max(52rem, calc((100svh - 6rem) * 1.78 + 290px)));
+}
+.v7-first-night .counter-zone:has(.v7-register-desk) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid #46473a;
+  background: #24302c;
+  align-items: stretch;
+}
+.v7-first-night .counter-zone:has(.v7-register-desk) #customer-scene {
+  position: static;
+  inset: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: clamp(12px, 1.7vw, 24px);
+  border: 0;
+  background: #26352f;
+  color: #f0e7d4;
+}
+.v7-register-desk {
+  --counter-numerals: Consolas, "Liberation Mono", Menlo, monospace;
+  display: grid;
+  gap: 15px;
+  align-content: center;
+  width: 100%;
+  min-width: 0;
+}
+.v7-register-desk .v7-customer-voice {
+  border: 0;
+  padding: 0 2px;
+  color: #f0e6cf;
+  font-size: 14px;
+}
+.v7-register-desk .v7-customer-voice strong { color: #d8b582; }
+.v7-first-night #customer-scene .counter-slip {
+  position: relative;
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: clamp(17px, 1.6vw, 25px);
+  border: none;
+  border-radius: 0;
+  background:
+    linear-gradient(175deg, #47463840, transparent 12px),
+    repeating-linear-gradient(0deg, #6a63400a 0 1px, transparent 1px 3px),
+    linear-gradient(100deg, #e2d6bb, #f1e8d4 10%, #eee4cf 88%, #d9ceb4);
+  color: #2c3129;
+  box-shadow: 0 4px 9px #101c1757;
+  filter: none;
+  text-align: start;
+  font: 15px/1.4 var(--font), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.counter-slip.v7-sale::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  inset-inline: -6px;
+  height: 12px;
+  border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(#606155, #454b43 33%, #727268 39%, #32382e 51%, #161d19 62%, #080e0d 88%, #756f5a);
+  box-shadow: inset 1px 0 #9b957c, inset -1px 0 #121912, 0 2px 3px #2d291b59;
+}
+.counter-slip::after {
+  content: "";
+  position: absolute;
+  height: 4px;
+  top: 100%;
+  inset-inline: 0;
+  background: linear-gradient(135deg,#e8dec8 25%,transparent 25%) 0 0 / 8px 8px,
+    linear-gradient(225deg,#e8dec8 25%,transparent 25%) 0 0 / 8px 8px;
+}
+.counter-slip .counter-slip-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  border-bottom: 3px double #7c816e;
+  color: #565c50;
+  font-size: 13px;
+}
+.counter-slip-seal {
+  display: grid;
+  place-content: center;
+  padding: 3px 1px;
+  border: 3px double #5f6854;
+  color: #4c5847;
+  font: 700 15px/1.05 KaiTi, "Songti SC", serif;
+  letter-spacing: .08em;
+  writing-mode: vertical-rl;
+}
+.counter-slip-byline > span { font-size: 12px; letter-spacing: .11em; }
+.counter-slip .counter-slip-heading time { align-self: end; margin-bottom: 2px; }
+.counter-slip-heading time,
+.counter-slip-lines b,
+.counter-slip-payment dd { font-family: var(--counter-numerals); }
+.v7-first-night #customer-scene .counter-slip h3 {
+  margin: 2px 0 0;
+  padding: 0;
+  border: 0;
+  color: #2f4037;
+  font: 700 clamp(18px, 1.55vw, 23px)/1.25 "Songti SC", SimSun, serif;
+  letter-spacing: .07em;
+}
+.counter-slip .counter-slip-lines {
+  display: grid;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.counter-slip .counter-slip-lines li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 0;
+  color: #30372f;
+  border-bottom: 1px dotted #b2af98;
+}
+.counter-slip .counter-slip-lines b { font-size: 16px; font-weight: 600; }
+.v7-first-night #customer-scene .counter-slip .pos-display {
+  display: flex;
+  align-items: baseline; justify-content: space-between;
+  min-height: 0;
+  margin: 0; padding: 4px 0 0; border: 0; border-radius: 0;
+  color: #29382d;
+  background: transparent;
+  box-shadow: none;
+  font-size: 15px;
+}
+.v7-first-night #customer-scene .counter-slip .pos-display strong {
+  color: #29382d; font: 700 25px/1.2 var(--counter-numerals);
+}
+.counter-slip .counter-slip-payment {
+  display: grid; grid-template-columns: 1fr auto; gap: 4px 8px;
+  margin: 5px 0 0;
+  color: #4c5144; font-size: 14px;
+}
+.counter-slip-payment dd { margin: 0; text-align: right; }
+.counter-slip .counter-slip-settled {
+  width: fit-content; margin: 10px 0 0 auto; padding: 2px 6px;
+  color: #52674e; border: 1px solid #74836b; font-size: 13px;
+}
+.counter-slip .v7-receipt-stamp {
+  margin-top: 11px; padding: 8px 0 0;
+  color: #74432e; line-height: 1.5;
+}
+.counter-slip .v7-receipt-stamp strong { color: #74432e; font: 700 23px/1.2 ui-monospace,monospace; }
+.v7-register-desk .v7-register-controls { display: grid; grid-template-columns: minmax(0,1fr); gap: 8px; padding: 0; }
+.v7-register-desk .v7-register-controls:not(:has(*)) { display: none; }
+.v7-register-controls .change-choice { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 0; color: #f0e6cf; }
+.v7-register-controls .change-buttons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.v7-register-controls .cash-drawer-keys {
+  position: relative;
+  gap: 4px;
+  padding: 5px 8px 8px;
+  border: 1px solid #7e7866;
+  border-bottom: 3px solid #171c18;
+  border-radius: 4px 4px 6px 6px;
+  background: linear-gradient(177deg, #52584a, #353d33 48%, #30382f);
+  box-shadow: inset 0 1px #96927d, 0 2px 3px #16221d;
+}
+.cash-drawer-plate {
+  justify-self: center;
+  padding-inline: 12px;
+  color: #e2d8c0;
+  font-size: 12px;
+  letter-spacing: .15em;
+  background: radial-gradient(circle at 3px 50%, #a7a393 1px, #2f332b 1.5px, transparent 2px),
+    radial-gradient(circle at calc(100% - 3px) 50%, #a7a393 1px, #2f332b 1.5px, transparent 2px);
+}
+.cash-drawer-keys .change-buttons {
+  padding: 2px;
+  gap: 3px;
+  border: 1px solid #171c17;
+  border-radius: 3px;
+  background: #242a23;
+  box-shadow: 0 1px #747360;
+}
+@media (min-width: 821px) {
+  .v7-first-night .counter-zone:has(.v7-register-desk) { grid-template-columns: minmax(0,1fr) clamp(255px,25%,325px); }
+  .v7-first-night .counter-zone:has(.v7-register-desk) #customer-scene {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding-top: clamp(22px, 7svh, 64px);
+    border-left: 3px double #7e775e;
+  }
+  .v7-first-night .counter-zone:has(.v7-register-desk) #counter-stage {
+    min-height: 350px; height: 100%; aspect-ratio: 1.68;
+  }
+}
+
+.v7-first-night :is([data-first-change], [data-v7-take-receipt], [data-v7-umbrella-deal], [data-v7-verify-umbrella]) {
+  --checkout-label: #f3e5cc;
+  color: var(--checkout-label);
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: var(--checkout-base, #27352d) var(--checkout-face) center / 100% 100% no-repeat;
+  transition: transform 120ms ease-out, filter 130ms ease-out;
+}
+.v7-first-night :is([data-first-change], [data-v7-take-receipt], [data-v7-umbrella-deal], [data-v7-verify-umbrella]):is(:active, [data-button-down]):not(:disabled) {
+  transform: translateY(1px);
+  filter: brightness(.92);
+}
+
+.v7-first-night .v7-register-controls [data-first-change] {
+  position: relative;
+  isolation: isolate;
+  background: #28312a url("assets/night-one/controls/keycap.png") center / 100% 100% no-repeat;
+  color: #f4e8d3;
+  min-height: 48px;
+}
+
+.v7-first-night .v7-register-controls [data-first-change]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: #28312a url("assets/night-one/controls/keycap-pressed.png") center / 100% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+}
+.v7-first-night .v7-register-controls [data-first-change]:is(:active, [data-button-down]):not(:disabled) {
+  transform: none;
+  filter: none;
+}
+.v7-first-night .v7-register-controls [data-first-change]:is(:active, [data-button-down])::before { opacity: 1; }
+.v7-first-night .v7-register-controls [data-first-change] span { display: inline-block; }
+.v7-first-night .v7-register-controls [data-first-change]:is(:active, [data-button-down]) span { transform: translateY(1px); }
+.v7-first-night .v7-register-controls [data-first-change][aria-invalid="true"] { border-color: #cd9973; }
+.v7-first-night .v7-register-controls [data-first-change][aria-invalid="true"] span { color: #ffc59c; }
+.v7-first-night .v7-register-controls .v6-till-feedback { animation: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .night-one-cash-offer:hover:not(:is(:active, [data-button-down])) span { background: #fff0cf; }
+  .v7-first-night .v7-register-controls [data-first-change]:hover:not(:is(:active, [data-button-down])) {
+    background-image: url("assets/night-one/controls/keycap.png");
+    filter: brightness(1.12);
+  }
+}
+
+.v7-first-night #inspect-first-receipt {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  left: 18%;
+  bottom: 12%;
+  translate: -50% 0;
+  border: 0;
+  padding: 0 3px 2px;
+  border-radius: 3px;
+  background: transparent;
+  animation: none;
+}
+.v7-first-night #inspect-first-receipt .night-one-receipt-slot {
+  position: relative;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  overflow: hidden;
+  width: 62px;
+  height: 31px;
+  border-radius: 0;
+  background: transparent;
+}
+.night-one-receipt-slot::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  content: "";
+  border-radius: 2px;
+  background: #34241a;
+  box-shadow: 0 1px 2px #180e09;
+}
+.night-one-receipt-paper {
+  width: 41px;
+  height: 28px;
+  background: #e3d3b5 url("assets/night-one/paper/receipt.svg") center / 100% 100% no-repeat;
+  box-shadow: 0 0 5px #1a10096b;
+}
+.v7-first-night #inspect-first-receipt:is(:active, [data-button-down]) .night-one-receipt-paper {
+  transform: translateY(-3px);
+  filter: brightness(1.18);
+}
+.v7-first-night #inspect-first-receipt:is(:active, [data-button-down]) strong { border-color: #cfac70; }
+.v7-first-night #inspect-first-receipt strong {
+  padding: 3px 7px 4px;
+  border: 1px solid #977b54;
+  border-radius: 2px;
+  background: #f0dfc1;
+  color: #2f2418;
+}
+.v7-first-night .v7-register-desk [data-v7-take-receipt] { min-height: 46px; background: #e3d5b4; color: #30382c; border: 1px solid #959378; }
+.v7-first-night[data-first-night-phase="acheng"] .counter-stage,
+.v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-stage[data-v7-umbrella-checkout][data-art="store"] {
+  background: #463022 url("assets/night-one/scenery/checkout.webp") center 82% / cover no-repeat;
+}
+.night-one-acheng {
+  display: block;
+  width: clamp(100px, 20vw, 220px);
+  height: clamp(120px, 30vw, 340px);
+  object-fit: contain;
+}
+.v7-first-night[data-first-night-phase="acheng"] .counter-stage-figures,
+.v7-first-night[data-first-night-phase="acheng"] .vn-stage[data-v7-umbrella-checkout]:not([data-v7-umbrella-outcome]) .vn-character {
+  bottom: 12%;
+  right: 6.5%;
+}
+.v7-first-night .vn-stage[data-v7-umbrella-checkout] .portrait-frame.vn-portrait {
+  display: block;
+  width: clamp(142px, 30vw, 325px);
+  height: min(77cqh, 500px);
+}
+.v7-first-night .vn-stage[data-v7-umbrella-checkout] .portrait-art {
+  filter: sepia(.08) brightness(.97);
+}
+.v7-first-night .vn-stage[data-v7-umbrella-checkout] {
+  container-type: size;
+  overflow: hidden;
+}
+
+.v7-first-night .v7-umbrella-scan::before { content: none; }
+.v7-first-night .v7-umbrella-scan { left: 15%; bottom: 7%; }
+.v7-first-night .v7-umbrella-scan img {
+  display: block;
+  width: 100%;
+  height: clamp(42px, 8vw, 92px);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #2b2019cc);
+}
+.v7-first-night .v7-umbrella-scan span {
+  display: grid;
+  min-height: 36px;
+  align-items: center;
+  padding-inline: 10px;
+  background: #24362b url("assets/night-one/controls/acheng-scan.svg") center / 100% 100% no-repeat;
+}
+.v7-first-night .v7-umbrella-scanned { left: 13%; }
+.v7-first-night .v7-umbrella-register-display {
+  padding: 11px 16px;
+  background: #24342b url("assets/night-one/controls/deposit-display.svg") center / 100% 100% no-repeat;
+  border-color: transparent;
+  border-radius: 6px;
+}
+.v7-first-night .v7-deposit-record { border-block-start: 0; padding-block-start: 7px; color: #f0c58c; }
+.v7-first-night .v7-umbrella-proof-visual {
+  width: 100%;
+  max-height: 75px;
+  aspect-ratio: 2 / 1;
+  padding: 1px;
+  border: 1px solid #78664a;
+  border-radius: 5px;
+  background: #282018;
+  object-fit: contain;
+}
+.v7-first-night .v7-umbrella-proof { min-width: 0; }
+.v7-first-night .v7-umbrella-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.v7-first-night .v7-umbrella-register [data-v7-umbrella-deal="normal"] { --checkout-face: url("assets/night-one/controls/acheng-sell.svg"); }
+.v7-first-night .v7-umbrella-register [data-v7-umbrella-deal="hold"] { --checkout-face: url("assets/night-one/controls/acheng-hold.svg"); }
+.v7-first-night .v7-umbrella-register [data-v7-umbrella-deal="claim"] { --checkout-face: url("assets/night-one/controls/acheng-return.svg"); }
+.v7-first-night .v7-umbrella-register [data-v7-verify-umbrella] { --checkout-face: url("assets/night-one/controls/acheng-ask.svg"); }
+.v7-first-night .v7-umbrella-register :is([data-v7-umbrella-deal], [data-v7-verify-umbrella]) {
+  min-height: 46px;
+  background: #24342b var(--checkout-face) center / 100% 100% no-repeat;
+  border-color: transparent;
+}
+.v7-first-night .v7-umbrella-register :is([data-v7-umbrella-deal], [data-v7-verify-umbrella]):is(:active, [data-button-down]) {
+  background: #302a20 var(--checkout-face) center / 100% 100% no-repeat;
+}
+.v7-first-night[data-first-night-phase="acheng"] .customer-actions .primary-button,
+.v7-first-night .v7-umbrella-reply #trade-continue {
+  min-height: 44px;
+  background: #30271f url("assets/night-one/controls/cash-accept.svg") center / 100% 100% no-repeat;
+  color: #f3e5cc;
+  border-color: transparent;
+}
+
+@media (max-width: 640px) {
+  .v7-first-night .counter-zone:has(.v7-register-desk) { border-inline: 0; }
+  .v7-first-night .counter-zone:has(.v7-register-desk) #counter-stage {
+    min-height: 0; height: auto; aspect-ratio: 1.15;
+  }
+  .v7-first-night .counter-zone:has(.v7-register-desk) #customer-scene {
+    padding: 12px 16px 16px;
+    border-top: 2px solid #736d55;
+  }
+  .v7-first-night #customer-scene .counter-slip { padding: 11px 16px; }
+  .counter-slip .counter-slip-heading { font-size: 12px; }
+  .v7-first-night #customer-scene .counter-slip h3 { font-size: 18px; }
+  .counter-slip .counter-slip-heading { margin-bottom: 5px; padding-bottom: 5px; }
+  .counter-slip.v7-sale::before { height: 8px; inset-inline: -3px; }
+  .counter-slip .counter-slip-lines { margin-bottom: 4px; }
+  .counter-slip .counter-slip-lines li { padding-block: 2px; }
+  .v7-register-desk { gap: 10px; }
+
+  .v7-first-night .counter-stage:is([data-flow="sale"], [data-flow="receipt"]) {
+    aspect-ratio: 1 / 1.17;
+    background-position: 29% bottom;
+  }
+  .night-one-till { width: 31%; left: 3%; bottom: 16%; }
+  .night-one-till.is-open { bottom: 21%; }
+  .night-one-till-amount { font-size: clamp(9px, 2.7vw, 15px); }
+  .night-one-scanner { width: 15%; left: 34%; bottom: 16%; }
+  .night-one-drawer { width: 25%; left: 6%; bottom: 11%; }
+  .night-one-cash-offer { left: 6%; bottom: 3%; }
+  .night-one-payment.is-in-drawer { width: 10%; left: 13%; bottom: 13%; }
+  .v7-first-night .counter-stage[data-flow="sale"] .scene-hotspot[data-scene-scan] { bottom: 5%; }
+  .v7-first-night .counter-stage[data-flow="sale"] :is([data-scene-scan="umbrella"], [data-v7-tray-item="umbrella"]) {
+    --checkout-prop-x: 25%;
+    --checkout-prop-width: 27%;
+  }
+  .v7-first-night .counter-stage[data-flow="sale"] :is([data-scene-scan="coffee"], [data-v7-tray-item="coffee"]) {
+    --checkout-prop-x: 52%;
+    --checkout-prop-width: 16%;
+  }
+  .v7-first-night .counter-stage[data-flow="sale"] :is([data-scene-scan="bag"], [data-v7-tray-item="bag"]) {
+    --checkout-prop-x: 78%;
+    --checkout-prop-width: 19%;
+  }
+  .v7-first-night .counter-stage[data-flow="sale"] [data-v7-tray-item="umbrella"] { --checkout-prop-x: 46%; }
+  .v7-first-night .counter-stage[data-flow="sale"] [data-v7-tray-item="coffee"] { --checkout-prop-x: 66%; }
+  .v7-first-night .counter-stage[data-flow="sale"] [data-v7-tray-item="bag"] { --checkout-prop-x: 85%; }
+  .night-one-sale-prop { max-height: min(19vw, 100px); }
+  .v7-first-night .counter-stage .scene-hotspot[data-scene-scan] strong {
+    font-size: 11px;
+    padding-inline: 4px;
+  }
+  .v7-register-controls { grid-template-columns: minmax(0, 1fr); }
+  .v7-first-night #inspect-first-receipt { left: 27%; bottom: 14%; }
+  .v7-first-night[data-first-night-phase="acheng"] .counter-stage,
+  .v7-first-night[data-first-night-phase="acheng"] .trade-dialog .vn-stage[data-v7-umbrella-checkout][data-art="store"] {
+    background-image: url("assets/night-one/scenery/entry.webp");
+    background-position: center bottom;
+  }
+  .v7-first-night .vn-stage[data-v7-umbrella-checkout] .portrait-frame.vn-portrait {
+    width: clamp(132px, 52vw, 260px);
+    height: min(79cqh, 510px);
+  }
+  .v7-first-night .vn-stage[data-v7-umbrella-checkout]:not([data-v7-umbrella-outcome])::after {
+    display: block;
+    z-index: 5;
+    inset: auto 0 0;
+    width: auto;
+    height: 17%;
+    border-block-start: 1px solid #b2814f;
+    border-radius: 0;
+    background: #5a3523 url("assets/night-one/scenery/checkout.webp") left bottom / 219% auto no-repeat;
+    filter: none;
+    animation: none;
+  }
+  .v7-first-night[data-first-night-phase="acheng"] .counter-stage-figures,
+  .v7-first-night[data-first-night-phase="acheng"] .vn-stage[data-v7-umbrella-checkout]:not([data-v7-umbrella-outcome]) .vn-character {
+    right: 6%;
+    bottom: 12%;
+  }
+  .night-one-acheng { width: clamp(110px, 48vw, 208px); height: clamp(152px, 59vw, 285px); }
+  .v7-first-night .v7-umbrella-scan { z-index: 6; bottom: 0; left: 9%; width: min(37%, 160px); }
+  .v7-first-night .v7-umbrella-scanned { bottom: 3%; }
+  .v7-first-night .v7-umbrella-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .v7-first-night .v7-umbrella-actions :is([data-v7-verify-umbrella], [data-v7-umbrella-deal="claim"]) { grid-column: 1 / -1; }
+}
+@media (max-width: 360px) {
+  .v7-first-night .counter-stage .scene-hotspot[data-scene-scan] strong {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v7-first-night :is([data-first-change], [data-v7-take-receipt], [data-v7-umbrella-deal], [data-v7-verify-umbrella]) {
+    transition: none;
+  }
+}
+
+.v7-first-night.reduce-motion .night-one-cash-offer:is(:active, [data-button-down]) img,
+.v7-first-night.reduce-motion #inspect-first-receipt:is(:active, [data-button-down]) .night-one-receipt-paper,
+.v7-first-night.reduce-motion .scene-hotspot[data-scene-scan]:is(:active, [data-button-down]) .night-one-sale-prop,
+.v7-first-night.reduce-motion .v7-register-controls [data-first-change]:is(:active, [data-button-down]) span {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v7-first-night .night-one-cash-offer:is(:active, [data-button-down]) img,
+  .v7-first-night #inspect-first-receipt:is(:active, [data-button-down]) .night-one-receipt-paper,
+  .v7-first-night .scene-hotspot[data-scene-scan]:is(:active, [data-button-down]) .night-one-sale-prop,
+  .v7-first-night .v7-register-controls [data-first-change]:is(:active, [data-button-down]) span {
+    transform: none;
+  }
+}

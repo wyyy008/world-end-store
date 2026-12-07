@@ -1,0 +1,198 @@
+/* First-night shelf scene. Objects, labels and the action strip share scene coordinates. */
+.ex-shell[data-night-version="7"][data-scene="shelf"] .ex-stage {
+  aspect-ratio: 3 / 2;
+}
+
+.ex-shell[data-night-version="7"][data-scene="shelf"] .ex-art {
+  background-image: url("assets/night-one/scenery/shelf.webp"), url("assets/scenes/ex-shelf.jpg");
+}
+
+.ex-shell[data-night-version="7"][data-scene="shelf"] .ex-prop::before {
+  display: none;
+}
+
+.ex-shelf-object {
+  position: absolute;
+  left: var(--shelf-x);
+  top: var(--shelf-y);
+  z-index: 1;
+  width: var(--shelf-width);
+  height: var(--shelf-height);
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  translate: -50% -50%;
+}
+
+.ex-shelf-object[data-item="umbrella"] {
+  --shelf-x: 79%;
+  --shelf-y: 49%;
+  --shelf-width: 17%;
+  --shelf-height: 38%;
+  --shelf-angle: 106deg;
+  --shelf-image: url("assets/night-one/props/umbrella.webp");
+}
+
+.ex-shelf-object[data-item="umbrella"][data-placed="true"] {
+  --shelf-x: 84%;
+  --shelf-angle: 119deg;
+}
+
+.ex-shelf-object[data-item="lunchbox"] {
+  --shelf-x: 58%;
+  --shelf-y: 84%;
+  --shelf-width: 20%;
+  --shelf-height: 15%;
+  --shelf-angle: -7deg;
+  --shelf-image: url("assets/night-one/props/lunchbox.webp");
+}
+
+.ex-shelf-object[data-item="lunchbox"][data-placed="true"] {
+  --shelf-x: 61%;
+  --shelf-y: 83%;
+  --shelf-angle: 0deg;
+}
+
+button.ex-shelf-object, button.ex-shelf-label {
+  border: 0;
+  padding: 0;
+  color: #f4e6ce;
+}
+
+button.ex-shelf-object {
+  background: transparent url("assets/night-one/controls/shelf-hotspot.svg") center / 100% 100% no-repeat;
+  border-radius: 5px;
+}
+
+.ex-shell button.ex-shelf-object:disabled {
+  background: transparent;
+  cursor: default;
+  opacity: 1;
+}
+
+.ex-shelf-sprite {
+  position: absolute;
+  inset: 0;
+  background: var(--shelf-image) center / contain no-repeat;
+  pointer-events: none;
+  transform: rotate(var(--shelf-angle));
+  filter: drop-shadow(0 4px 3px #150f09a8);
+}
+
+.ex-shelf-object[data-item="umbrella"] .ex-shelf-sprite {
+  left: -17%;
+  right: -17%;
+}
+
+.ex-shelf-tag {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 0;
+  translate: -50% -50%;
+  max-width: 9em;
+  padding: 3px 8px;
+  white-space: nowrap;
+  color: #322315;
+  background: #ecd2a6 url("assets/night-one/controls/shelf-label.svg") center / 100% 100% no-repeat;
+  border-radius: 3px;
+  font: 600 clamp(11px, 1.35vw, 14px)/1.4 var(--font);
+  box-shadow: 0 1px 4px #150f09a3;
+}
+
+.ex-shelf-object[data-placed="true"] .ex-shelf-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #e9efdf;
+  background: #273e32 url("assets/night-one/controls/shelf-complete.svg") center / 100% 100% no-repeat;
+}
+
+.ex-shelf-object[data-placed="true"] .ex-shelf-tag::before {
+  width: 12px;
+  height: 12px;
+  background: url("assets/night-one/controls/shelf-check.svg") center / contain no-repeat;
+  content: "";
+}
+
+.ex-shelf-label {
+  position: absolute;
+  z-index: 2;
+  left: 78%;
+  top: 85%;
+  translate: -50% -50%;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 8px !important;
+  background: transparent url("assets/night-one/controls/shelf-label.svg") center / 100% 64% no-repeat;
+  color: #2b2118 !important;
+  font: 600 clamp(11px, 1.35vw, 14px)/1.4 var(--font);
+  white-space: nowrap;
+}
+
+.ex-shelf-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 10px;
+  color: #e9ddc9;
+  background: #1a2822;
+  border: 1px solid #4d5042;
+  border-top: 0;
+}
+
+.ex-shelf-strip p {
+  flex: 1 1 110px;
+  margin: 0;
+  font: 500 13px/1.35 var(--font);
+}
+
+.ex-shelf-confirm {
+  min-block-size: 44px;
+  min-inline-size: 130px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 4px;
+  background: #233e32 url("assets/night-one/controls/shelf-confirm.svg") center / 100% 100% no-repeat;
+  color: #f4e6ce;
+  font: 600 14px/1.25 var(--font);
+}
+
+.ex-shell .ex-shelf-confirm:disabled {
+  background: #39413b url("assets/night-one/controls/shelf-confirm-locked.svg") center / 100% 100% no-repeat;
+  color: #ddd8ce;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  button.ex-shelf-object:hover:not(:disabled),
+  .ex-shelf-label:hover,
+  .ex-shelf-confirm:hover:not(:disabled) { filter: brightness(1.17); }
+}
+
+.ex-shelf-object:enabled:is(:active, [data-button-down]) {
+  translate: -50% -50%;
+  filter: none;
+}
+.ex-shelf-object:enabled:is(:active, [data-button-down]) .ex-shelf-sprite {
+  filter: drop-shadow(0 2px 1px #150f09d9) brightness(.86);
+}
+.ex-shelf-label:is(:active, [data-button-down]) {
+  translate: -50% -50%;
+  filter: brightness(.86);
+}
+.ex-shelf-confirm:enabled:is(:active, [data-button-down]) { filter: brightness(.88); }
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .ex-shelf-object:enabled:is(:active, [data-button-down]) .ex-shelf-sprite {
+    transform: translateY(2px) rotate(var(--shelf-angle)) scale(.97);
+  }
+}
+
+@media (max-width: 420px) {
+  .ex-shelf-tag { padding-inline: 5px; }
+  .ex-shelf-label { left: 81%; }
+  .ex-shelf-strip { gap: 4px 6px; }
+  .ex-shelf-confirm { min-inline-size: 108px; padding-inline: 7px; font-size: 13px; }
+}

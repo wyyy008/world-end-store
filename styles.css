@@ -711,8 +711,16 @@ body.title-active .app-shell {
   color: var(--text);
 }
 
-button:active:not(:disabled) {
-  transform: translateY(1px);
+button { touch-action: manipulation; }
+
+button:enabled:is(:active, [data-button-down]) {
+  filter: brightness(.80);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) :where(button:enabled:is(:active, [data-button-down])) {
+    translate: 0 1px;
+  }
 }
 
 .shift-strip {
@@ -4204,7 +4212,7 @@ body.finale-active .app-shell {
   *::before,
   *::after {
     scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    transition-property: none !important;
   }
 
   .vn-rain i {
@@ -5534,7 +5542,7 @@ body.reduce-motion *::after {
   animation-duration: 0.01ms !important;
   animation-iteration-count: 1 !important;
   scroll-behavior: auto !important;
-  transition-duration: 0.01ms !important;
+  transition-property: none !important;
 }
 
 .vn-character-copy { position: relative; z-index: 1; }

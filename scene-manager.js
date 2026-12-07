@@ -25,14 +25,20 @@
   };
   const badgeClue = "第三位客人穿着上一班店员的围裙。工牌上写着 07，右下角有一道半月形白痕。它与随箱单的落款和纸角磨痕对上了。";
   const times = { "03": "00:03", "17": "00:17", "41": "00:41" };
-  const views = ["arrange", "bottles", "scanner", "recorder", "waybill", "timetable", "bag", "book", "identity", "tidy", "label", "umbrella"];
+  const views = ["arrange", "bottles", "scanner", "recorder", "waybill", "timetable", "bag", "book", "identity", "tidy", "label", "umbrella", "station"];
+  const replayStart = 56;
+  const replayEnd = 60;
+  const stationTime = "00:16:43";
+  const replayTime = second => second === replayEnd ? "00:17:00" : `00:16:${second}`;
+  const validReplaySecond = value => Number.isInteger(value) && value >= replayStart && value <= replayEnd;
   const validKey = (table, key) => typeof key === "string" && Object.hasOwn(table, key);
 
   function createState() {
     return {
       scene: "overview", panel: "", placed: [], held: "", bottle: "", frame: "",
       ticket: false, guestDone: false, shelfChanged: false, soda: false, receipt: false,
-      mounted: [], sortedGoods: [], solved: false, parcelRead: false, boardRead: false
+      mounted: [], sortedGoods: [], solved: false, parcelRead: false, boardRead: false,
+      replaySecond: 58, cameraFrame: null, stationLogged: false
     };
   }
 
@@ -51,6 +57,9 @@
     if (validKey(goods, raw.held) && !result.placed.includes(raw.held)) result.held = raw.held;
     if (validKey(bottles, raw.bottle)) result.bottle = raw.bottle;
     if (validKey(times, raw.frame)) result.frame = raw.frame;
+    if (validReplaySecond(raw.replaySecond)) result.replaySecond = raw.replaySecond;
+    if (validReplaySecond(raw.cameraFrame)) result.cameraFrame = raw.cameraFrame;
+    result.stationLogged = raw.stationLogged === true;
     // Later milestones imply their prerequisites even in a partially migrated save.
     if (result.solved) { result.receipt = true; result.mounted = ["ticket", "receipt"]; result.frame = "17"; }
     if (result.receipt) result.soda = true;
@@ -72,11 +81,20 @@
   let previousGuest = false;
   let message = "";
   let selectedClues = [];
+  let replayTimer = 0;
+  let activeEvidence = "camera";
+  let evidenceFeedback = null;
+  const opening = () => ctx.nightSix?.version === 7 && ctx.nightSix.phase === "opening";
   const reduced = () => document.body.classList.contains("reduce-motion") || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const roomArt = {
     overview: "store-wide", shelf: "ex-shelf", till: "ex-till",
     door: "ex-door", cctv: "ex-cctv", parcel: "ex-parcel"
   };
+  const shelfArt = "assets/night-one/scenery/shelf.webp";
+  const shelfGoods = [
+    { id: "umbrella", action: "收好雨伞", done: "雨伞已归位" },
+    { id: "lunchbox", action: "摆正饭盒", done: "饭盒已摆正" }
+  ];
   const requestedArt = new Map();
   const queuedArt = [];
   let activeArt = 0;
@@ -127,7 +145,14 @@
   }
 
   function prepareRooms(names, priority) {
-    preloadArt(names.map(name => "assets/scenes/" + roomArt[name] + ".jpg"), priority);
+    preloadArt(names.flatMap(name => {
+      if (ctx?.nightSix?.version === 7) {
+        if (name === "shelf") return [shelfArt, ...shelfGoods.map(({id}) => "assets/night-one/props/" + id + ".webp")];
+        if (name === "door") return ["assets/night-one/scenery/station.jpg"];
+        if (name === "cctv") return ["assets/night-one/scenery/room.webp", "assets/night-one/scenery/station.jpg", "assets/night-one/characters/door-figure.webp"];
+      }
+      return ["assets/scenes/" + roomArt[name] + ".jpg"];
+    }), priority);
   }
 
   function prepareNearby(m) {
@@ -142,7 +167,9 @@
       parcel: ["till"]
     };
     prepareRooms(nearby[m.scene]);
-    if (m.scene === "door" || m.scene === "cctv") preloadArt(["assets/scenes/third-visitor-wide.jpg"]);
+    if (m.scene === "door" || m.scene === "cctv") preloadArt(ctx.nightSix?.version === 7
+      ? ["assets/night-one/paper/notebook-open.webp", "assets/night-one/characters/door-figure.webp"]
+      : ["assets/scenes/third-visitor-wide.jpg"]);
   }
   function save(event) { ctx.onSave(event); }
   function sound(name) { ctx.sound?.(name); }
@@ -154,15 +181,19 @@
   }
   function deactivate() {
     clearInterval(timer);
+    stopReplay();
     cancelAnimation();
     if (ctx) {
       ctx.root.removeEventListener("click", handleClick);
       ctx.root.removeEventListener("keydown", handleKey);
+      ctx.root.removeEventListener("input", handleReplayInput);
     }
     timer = 0;
     ctx = null;
     message = "";
+    evidenceFeedback = null;
     selectedClues = [];
+    activeEvidence = "camera";
   }
 
   function phase(m) {
@@ -208,6 +239,20 @@
       ...towardNightOne(m, "shelf", "tidy", "整理陈列"),
       title: "理一理临窗货架", text: "扎好散开的伞带，把饭盒的标签转过来。"
     };
+    if (night.version === 7 && !night.clues.includes("camera") && (m.cameraFrame !== null || m.stationLogged)) {
+      if (m.cameraFrame === null) return {
+        ...towardNightOne(m, "cctv", "recorder", "翻看门口录像"),
+        title: "找同一处站台", text: "刚记下的是从门里看到的。收银台后有台录像机，也照着那排长椅。"
+      };
+      if (!m.stationLogged) return {
+        ...towardNightOne(m, "door", "station", "观察站台"),
+        title: "到店门看看", text: "录像已存一帧。隔着玻璃也能看到同一个站台。"
+      };
+      if (m.panel !== "book") return {
+        action: "book", label: "打开线索册",
+        title: "把两边的记录放在一起", text: "录像和店门的画面都记下来了。"
+      };
+    }
     const canPair = Object.keys(night.pairs).some(key => key.split("+").every(id => night.clues.includes(id)));
     if (canPair) return {
       action: m.panel === "book" ? "book-focus" : "book", label: m.panel === "book" ? "选择线索" : "打开记忆册",
@@ -215,7 +260,9 @@
     };
     return {
       ...towardNightOne(m, "door", "timetable", "看末班车站牌"),
-      title: "查查末班车", text: "阿澄把伞朝着站牌。也可以从收银台后面进监控室。"
+      title: "查查末班车", text: night.umbrellaPlacement === "boundary"
+        ? "隔着玻璃能看见站牌。也可以从收银台后面进监控室。"
+        : "阿澄把伞朝着站牌。也可以从收银台后面进监控室。"
     };
   }
   function nextAction(m) {
@@ -280,6 +327,15 @@
     if (!ctx) return;
     const node = ctx.root.querySelector(".ex-hint");
     if (!node) return;
+    if (opening()) {
+      const mode = ctx.nightSix.guideMode;
+      const hints = ["", "门外有人在等。", "玻璃门还关着。", "点玻璃门的把手，请客人进来。"];
+      const level = mode === "off" ? 0 : mode === "detailed" ? 3 : hintLevel;
+      node.textContent = hints[level];
+      node.hidden = level === 0;
+      ctx.root.querySelector('[data-scene-action="open-door"]')?.classList.toggle("is-hinted", level >= 2);
+      return;
+    }
     if (ctx.nightSix) {
       const hints = ctx.nightSix.phase === "shelf"
         ? ["阿澄走前看了一眼临窗货架。", "查看货架上的雨伞和饭盒。", "在货架点「整理陈列」，分别归位纸盒和雨伞，再确认。"]
@@ -298,7 +354,7 @@
     });
   }
   function tick() {
-    if (ctx.nightSix) return;
+    if (ctx.nightSix && !opening()) return;
     const now = Date.now();
     // Store menus and guest conversations suspend the player's exploration clock.
     if (!document.hidden && !ctx.root.closest("[hidden]") && !document.querySelector("dialog[open]")) elapsed += now - tickAt;
@@ -309,11 +365,48 @@
 
   const btn = (id, label, attrs = "") => `<button type="button" data-scene-action="${id}" ${attrs}>${label}</button>`;
   const selected = value => `class="${value ? "is-selected" : ""}" aria-pressed="${!!value}"`;
+  const hasShelfLayout = (m, night) => night?.version === 7 && m.scene === "shelf";
+
+  function shelfObjects(m, night) {
+    const arranging = night.phase === "shelf" && (!m.panel || m.panel === "tidy");
+    const objects = shelfGoods.map(item => {
+      const placed = night.phase !== "shelf" || m.sortedGoods.includes(item.id);
+      const attrs = `class="ex-shelf-object" data-item="${item.id}" data-placed="${placed}"`;
+      const sprite = '<span class="ex-shelf-sprite" aria-hidden="true"></span>';
+      if (!arranging) return `<div ${attrs} aria-hidden="true">${sprite}</div>`;
+      return btn("sort-" + item.id, sprite + `<span class="ex-shelf-tag">${placed ? item.done : item.action}</span>`,
+        `${attrs} aria-pressed="${placed}"${placed ? " disabled" : ""}`);
+    }).join("");
+    return objects + btn("label", "饭盒标签", 'class="ex-shelf-label"');
+  }
+
+  function shelfControls(m, night) {
+    if (night.phase !== "shelf" || (m.panel && m.panel !== "tidy")) return "";
+    const ready = m.sortedGoods.length === shelfGoods.length;
+    const label = night.time > 0 ? "确认整理 · 1 格" : "确认整理";
+    return `<div class="ex-shelf-strip">
+      <p role="status">${message || `已归位 ${m.sortedGoods.length} / ${shelfGoods.length}`}</p>
+      ${btn("commit-tidy", label, `class="ex-shelf-confirm"${ready ? "" : " disabled"}`)}
+    </div>`;
+  }
+
+  function shelfPose(sprite) {
+    const {x, y, width, height} = sprite.getBoundingClientRect();
+    return {x: x + width / 2, y: y + height / 2, angle: getComputedStyle(sprite).getPropertyValue("--shelf-angle").trim()};
+  }
+
   function spots(m) {
     if (ctx.nightSix) {
+      if (hasShelfLayout(m, ctx.nightSix)) return [];
       if (m.scene === "shelf") return [["tidy", "整理陈列", 48, 81], ["label", "饭盒标签", 52, 39]];
+      if (ctx.nightSix.version === 7 && m.scene === "cctv") return [["recorder", "回放台", 53, 60]];
       if (m.scene === "door") {
-        const row = [["timetable", "末班车站牌", 32, 38], ["umbrella", "阿澄的伞", 63, 75]];
+        const placement = ctx.nightSix.umbrellaPlacement;
+        const row = [
+          ["timetable", "末班车站牌", 32, 38],
+          ["umbrella", "阿澄的伞", placement ? (placement === "boundary" ? 9 : 22) : 63, placement ? 81 : 75]
+        ];
+        if (ctx.nightSix.version === 7) row.push(["station", "观察站台", 76, 52]);
         if (ctx.nightSix.pair && !ctx.revisit) row.push(["continue", "玻璃门", 61, 41]);
         return row;
       }
@@ -335,12 +428,243 @@
       }
     }
   }
+  function recording(source, time, silhouette, savedTime = "") {
+    const isCamera = source === "camera";
+    const sourceName = isCamera ? "监控录像" : "店门现场";
+    const timestamp = `<time class="ex-record-time">${time}</time>`;
+    return `<figure class="ex-recording" data-source="${source}" data-recorded-anomaly="${silhouette}">
+      <figcaption class="ex-record-caption"><span>${sourceName}</span>${isCamera ? '<small class="ex-channel">CAM 01</small>' : timestamp}</figcaption>
+      <div class="ex-record-picture">
+        ${isCamera ? timestamp : ""}
+        ${savedTime ? `<span class="ex-record-stamp"${savedTime === time ? "" : " hidden"}>已保存 · ${savedTime}</span>` : ""}
+        <div class="ex-record-world">
+          <img class="ex-record-station" src="assets/night-one/scenery/station.jpg" alt="便利店玻璃外的公交站台与长椅" decoding="async">
+          ${isCamera ? '<img class="ex-record-figure" src="assets/night-one/characters/door-figure.webp" alt="长椅前的人影" decoding="async">' : ""}
+        </div>
+      </div>
+    </figure>`;
+  }
+
+  function cameraProof(model) {
+    if (model?.cameraFrame !== replayEnd || !model.stationLogged) return "";
+    return recording("camera", replayTime(model.cameraFrame), true);
+  }
+
+  function evidencePage(source, frame, showRevisit = true) {
+    const isCamera = source === "camera";
+    const name = isCamera ? "监控录像" : "店门现场";
+    const time = isCamera ? replayTime(frame) : stationTime;
+    return `<div class="ex-evidence-page${activeEvidence === source ? " is-facing" : ""}" data-evidence="${source}">
+      ${frame !== null ? recording(source, time, isCamera && frame === replayEnd) :
+        `<div class="ex-record-empty"><strong>${name}</strong><span>尚未留下记录</span></div>`}
+      ${showRevisit ? `<footer class="ex-evidence-revisit">
+        ${isCamera ? btn("evidence-replay", frame !== null ? "回看录像" : "去监控室") : btn("evidence-station", frame !== null ? "再看现场" : "去店门")}
+      </footer>` : ""}
+    </div>`;
+  }
+
+  function canCompareEvidence(night) {
+    return (night.phase === "investigate" || (night.phase === "visitor" && ctx.revisit)) && !night.clues.includes("camera");
+  }
+
+  function evidencePages(m, night) {
+    if (m.cameraFrame === null && !m.stationLogged) return "";
+    const cameraTab = btn("evidence-show-camera", "监控录像", selected(activeEvidence === "camera"));
+    const stationTab = btn("evidence-show-station", "店门现场", selected(activeEvidence === "station"));
+    const both = m.cameraFrame !== null && m.stationLogged;
+    const needsNewFrame = evidenceFeedback?.retry === true && both && canCompareEvidence(night);
+    const decision = both && canCompareEvidence(night) && !needsNewFrame ? `<div class="ex-record-verdict">
+      <strong>两张画面里，你看见了什么？</strong>
+      <div class="ex-record-actions">
+        ${btn("compare-ahead", "只有录像里有人")} ${btn("compare-late", "只有店门外有人")} ${btn("compare-same", "两边的站台都空着")}
+      </div></div>` : "";
+    return `<div class="ex-visual-evidence">
+      <div class="ex-evidence-tabs" role="group" aria-label="切换对照画面">${cameraTab}${stationTab}</div>
+      <div class="ex-evidence-pages">${evidencePage("camera", m.cameraFrame, !needsNewFrame)}${evidencePage("station", m.stationLogged ? stationTime : null)}</div>
+      ${decision}
+      ${evidenceFeedback ? `<p class="ex-detail-feedback ex-evidence-feedback" id="ex-evidence-feedback" role="status" tabindex="-1">${evidenceFeedback.text}</p>` : ""}
+      ${needsNewFrame ? `<div class="ex-record-actions ex-retry-frame">${btn("evidence-replay", "回放 · 换一帧")}</div>` : ""}
+    </div>`;
+  }
+
+  function replayStatus(second) {
+    if (replayTimer) return "回放中";
+    return second === replayEnd ? "片段末尾" : "已暂停";
+  }
+
+  function replayProgress(second) {
+    return (second - replayStart) * 100 / (replayEnd - replayStart) + "%";
+  }
+
+  function replayPanel(m, night) {
+    const second = m.replaySecond;
+    const savedTime = m.cameraFrame === null ? "" : replayTime(m.cameraFrame);
+    const locked = m.cameraFrame === replayEnd && night.clues.includes("camera");
+    return `<section class="ex-detail ex-evidence-detail" data-inspection="recorder" aria-labelledby="ex-detail-title">
+      <header><h3 id="ex-detail-title" tabindex="-1">门口监控</h3>${btn("detail-close", "收起")}</header>
+      <div class="ex-monitor-casing" data-playing="${Boolean(replayTimer)}">
+        ${recording("camera", replayTime(second), second === replayEnd, savedTime)}
+        <div class="ex-replay" role="group" aria-label="录像回放">
+          <div class="ex-replay-timeline">
+            <span class="ex-replay-indicator"><span class="ex-replay-status" role="status">${replayStatus(second)}</span></span>
+            <input class="ex-replay-range" type="range" min="${replayStart}" max="${replayEnd}" value="${second}"
+              aria-label="回放进度" aria-valuetext="${replayTime(second)}" style="--replay-progress:${replayProgress(second)}">
+          </div>
+          <div class="ex-replay-keys">
+            ${btn("replay-prev", "上一帧", second === replayStart ? "disabled" : "")}
+            ${btn("toggle-replay", replayTimer ? "暂停录像" : "播放录像", `data-playing="${Boolean(replayTimer)}"`)}
+            ${btn("replay-next", "下一帧", second === replayEnd ? "disabled" : "")}
+            ${btn("capture-frame", locked ? "已核对的录像已留存" : "截取当前画面", locked ? "disabled" : "")}
+          </div>
+        </div>
+      </div>
+      ${message ? `<p class="ex-detail-feedback" role="status">${message}</p>` :
+        m.cameraFrame !== null ? `<p>已收录 ${replayTime(m.cameraFrame)} 的一帧。</p>` : ""}
+      ${m.cameraFrame !== null ? `<div class="ex-record-actions">${btn("book", "查看线索册")}</div>` : ""}
+    </section>`;
+  }
+
+  function stationPanel(m) {
+    return `<section class="ex-detail ex-evidence-detail" data-inspection="station" aria-labelledby="ex-detail-title">
+      <header><h3 id="ex-detail-title" tabindex="-1">隔着门玻璃</h3>${btn("detail-close", "收起")}</header>
+      ${recording("station", stationTime, false, m.stationLogged ? stationTime : "")}
+      ${message ? `<p class="ex-detail-feedback" role="status">${message}</p>` : ""}
+      <div class="ex-record-actions">
+        ${m.stationLogged ? btn("book", "查看线索册") : btn("record-station", "记下店门现场")}
+      </div>
+    </section>`;
+  }
+
+  function stopReplay() {
+    clearInterval(replayTimer);
+    replayTimer = 0;
+  }
+
+  function updateReplayView() {
+    const panel = ctx.root.querySelector('.ex-detail[data-inspection="recorder"]');
+    if (!panel) return;
+    const second = ctx.model.replaySecond;
+    const timestamp = replayTime(second);
+    panel.querySelector(".ex-record-time").textContent = timestamp;
+    panel.querySelector(".ex-recording").dataset.recordedAnomaly = String(second === replayEnd);
+    const stamp = panel.querySelector(".ex-record-stamp");
+    if (stamp) stamp.hidden = second !== ctx.model.cameraFrame;
+    const range = panel.querySelector(".ex-replay-range");
+    range.value = second;
+    range.setAttribute("aria-valuetext", timestamp);
+    range.style.setProperty("--replay-progress", replayProgress(second));
+    const playback = panel.querySelector('[data-scene-action="toggle-replay"]');
+    const previous = panel.querySelector('[data-scene-action="replay-prev"]');
+    const next = panel.querySelector('[data-scene-action="replay-next"]');
+    playback.dataset.playing = String(Boolean(replayTimer));
+    playback.textContent = replayTimer ? "暂停录像" : "播放录像";
+    panel.querySelector(".ex-monitor-casing").dataset.playing = playback.dataset.playing;
+    const status = panel.querySelector(".ex-replay-status");
+    const copy = replayStatus(second);
+    if (status.textContent !== copy) status.textContent = copy;
+    const focused = document.activeElement;
+    previous.disabled = second === replayStart;
+    next.disabled = second === replayEnd;
+    if ((focused === previous || focused === next) && focused.disabled) range.focus({preventScroll: true});
+  }
+
+  function handleReplayInput(event) {
+    if (ctx?.nightSix?.version !== 7 || ctx.model.panel !== "recorder") return;
+    const range = event.target;
+    if (!range.matches(".ex-replay-range") || !validReplaySecond(range.valueAsNumber)) return;
+    stopReplay();
+    ctx.model.replaySecond = range.valueAsNumber;
+    updateReplayView();
+  }
+
+  function confirmRecord(animate) {
+    if (!animate || reduced()) return;
+    ctx.root.querySelector(".ex-detail .ex-record-stamp:not([hidden])")?.animate?.(
+      [{ opacity: .4, transform: "translateY(2px)" }, { opacity: 1, transform: "translateY(0)" }],
+      { duration: 150, easing: "ease-out" }
+    );
+  }
+
+  function handleEvidenceAction(action, m, night, animate) {
+    if ((action === "replay-prev" || action === "replay-next") && m.panel === "recorder") {
+      const second = m.replaySecond + (action === "replay-prev" ? -1 : 1);
+      if (!validReplaySecond(second)) return true;
+      stopReplay();
+      m.replaySecond = second;
+      updateReplayView();
+      return true;
+    }
+    if (action === "toggle-replay" && m.panel === "recorder") {
+      if (replayTimer) stopReplay();
+      else {
+        if (m.replaySecond === replayEnd) m.replaySecond = replayStart;
+        replayTimer = setInterval(() => {
+          m.replaySecond++;
+          if (m.replaySecond === replayEnd) stopReplay();
+          updateReplayView();
+        }, 750);
+      }
+      updateReplayView();
+      return true;
+    }
+    if (action === "capture-frame" && m.panel === "recorder") {
+      stopReplay();
+      if ((m.cameraFrame === replayEnd && night.clues.includes("camera")) || m.cameraFrame === m.replaySecond) {
+        updateReplayView();
+        return true;
+      }
+      m.cameraFrame = m.replaySecond;
+      activeEvidence = "camera";
+      finish("camera-record", `已把 ${replayTime(m.cameraFrame)} 的画面夹进线索册。`, "page");
+      confirmRecord(animate);
+      return true;
+    }
+    if (action === "record-station" && m.scene === "door" && m.panel === "station") {
+      if (m.stationLogged) return true;
+      m.stationLogged = true;
+      activeEvidence = "station";
+      finish("station-record", "站台现场已记入线索册。", "page");
+      confirmRecord(animate);
+      ctx.root.querySelector('.ex-evidence-detail [data-scene-action="book"]')?.focus({preventScroll: true});
+      return true;
+    }
+    if (m.panel !== "book") return false;
+    if (action === "evidence-show-camera" || action === "evidence-show-station") {
+      activeEvidence = action === "evidence-show-camera" ? "camera" : "station";
+      draw();
+      return true;
+    }
+    if (action === "evidence-replay" || action === "evidence-station") {
+      evidenceFeedback = null;
+      if (action === "evidence-replay") navigate("cctv", "recorder");
+      else navigate("door", "station");
+      return true;
+    }
+    if (!["compare-ahead", "compare-late", "compare-same"].includes(action)) return false;
+    if (m.cameraFrame === null || !m.stationLogged || !canCompareEvidence(night)) return true;
+    if (m.cameraFrame !== replayEnd || action !== "compare-ahead") {
+      const bothEmpty = m.cameraFrame !== replayEnd && action === "compare-same";
+      evidenceFeedback = bothEmpty
+        ? {text: "对，两张里长椅前都空着。小票上那个时间，还在这帧后面。", retry: true}
+        : {text: "再对一眼长椅前的地面。两张照片可以来回看。"};
+      finish("compare-records", "", bothEmpty ? "page" : "blocked");
+      ctx.root.querySelector("#ex-evidence-feedback")?.focus();
+      return true;
+    }
+    message = "";
+    evidenceFeedback = {text: "录像里的人正对着店门。你看了眼玻璃外，那里还空着。"};
+    night.onClue("camera");
+    ctx.root.querySelector("#ex-evidence-feedback")?.focus();
+    return true;
+  }
+
   function detail(m) {
     const p = m.panel;
     let title, body, buttons = "";
     if (ctx.nightSix) {
       const night = ctx.nightSix;
       if (p === "tidy") {
+        if (hasShelfLayout(m, night)) return "";
         title = "整理临窗货架";
         body = night.phase === "shelf" ? "伞带垂在货架外面，饭盒的标签朝里。"
           : '伞已经扎好，饭盒的标签终于露出来了。';
@@ -350,8 +674,10 @@
             btn("commit-tidy", night.time > 0 ? "确认整理 · 1 格" : "确认整理", m.sortedGoods.length === 2 ? "" : "disabled");
         } else buttons = btn("label", "看看饭盒标签");
       } else if (p === "book" || p === "bag") {
-        title = "值班记忆册";
-        body = night.pair ? "这两条记录已经夹在同一页。" : "圈出两条证据，再试着关联。";
+        title = night.version === 7 ? "线索册" : "值班记忆册";
+        const visual = night.version === 7 && p === "book" ? evidencePages(m, night) : "";
+        body = visual ? "" : night.pair ? "这两条记录已经夹在同一页。" : "圈出两条证据，再试着关联。";
+        if (visual) buttons = visual + '<h4 class="ex-evidence-link-heading">关联线索</h4>';
         const pairedIds = night.pair?.split("+") || [];
         const cards = night.clues.map(id => {
           const clue = night.definitions[id];
@@ -359,12 +685,16 @@
           if (night.pair) return `<div class="ex-clue-entry ${pairedIds.includes(id) ? "is-linked" : ""}">${contents}</div>`;
           return btn("select-" + id, contents, `class="ex-clue-entry ${selectedClues.includes(id) ? "is-selected" : ""}" aria-pressed="${selectedClues.includes(id)}"`);
         });
-        buttons = `<div class="ex-clue-entries">${cards.join("")}</div>`;
+        buttons += `<div class="ex-clue-entries">${cards.join("")}</div>`;
         if (night.pair) buttons += `<p class="ex-link-result" role="status">${night.pairs[night.pair]}</p>`;
         else buttons += btn("connect", `关联线索 · ${selectedClues.length}/2`, selectedClues.length === 2 ? "" : "disabled");
       } else if (p === "scanner") {
         title = "收银机的副联";
         body = night.definitions.receipt.result;
+      } else if (p === "recorder" && night.version === 7) {
+        return replayPanel(m, night);
+      } else if (p === "station" && night.version === 7) {
+        return stationPanel(m);
       } else if (p === "recorder") {
         title = "门口摄像头 · 00:17";
         body = night.clues.includes("camera") ? night.definitions.camera.result
@@ -379,9 +709,17 @@
         body = "「小满，明天吃。」笔画干了，标签却和新贴的一样平整。";
       } else if (p === "umbrella") {
         title = "门边的透明雨伞";
-        body = "伞尖朝向站牌。阿澄特意让它立在玻璃旁，从外面看也认得出来。";
+        body = {
+          ask: "靠玻璃的伞柄上缠着旧胶带。新伞上只有这小块东西已经用旧了。",
+          boundary: "伞收在门后的干地上。玻璃外只看得见门框。",
+          leave: "伞尖正朝着站牌。阿澄在门外停过的地方还能看见水印。"
+        }[night.umbrellaPlacement] || "伞尖朝向站牌。阿澄特意让它立在玻璃旁，从外面看也认得出来。";
+        if (night.umbrellaVerified) {
+          const location = night.umbrellaPlacement === "boundary" ? "伞留在门后的干地上。" : "伞靠在玻璃边。";
+          body = location + "伞柄里侧还能看见两道旧白胶。";
+        }
       }
-      if (title) return `<section class="ex-detail" aria-labelledby="ex-detail-title"><header><h3 id="ex-detail-title" tabindex="-1">${title}</h3>${btn("detail-close", "收起")}</header><p>${body}</p>
+      if (title) return `<section class="ex-detail" data-inspection="${p}" aria-labelledby="ex-detail-title"><header><h3 id="ex-detail-title" tabindex="-1">${title}</h3>${btn("detail-close", "收起")}</header>${body ? `<p>${body}</p>` : ""}
         ${message ? `<p class="ex-detail-feedback" role="status">${message}</p>` : ""}
         ${buttons ? `<div class="ex-choices">${buttons}</div>` : ""}</section>`;
     }
@@ -480,7 +818,43 @@
   }
   function itemLine(title, text) { return `<span class="ex-evidence-line"><b>${title}</b>　${text}</span>`; }
 
+  function drawOpening() {
+    const {root, nightSix: night} = ctx;
+    const restoreFocus = root.contains(document.activeElement);
+    const door = btn("open-door", '<span class="ex-pin" aria-hidden="true"></span><span class="ex-hotspot-label">开门</span>',
+      'class="ex-hotspot is-current" style="left:59.5%;top:46.6%"');
+    root.innerHTML = `<div class="ex-shell" data-night-six="true" data-night-version="7" data-phase="opening" data-scene="overview" data-guide-mode="${night.guideMode}">
+      <header class="ex-header"><h2 class="ex-title">雾港便利店</h2></header>
+      <div class="ex-main">
+        <div class="ex-stage">
+          <div class="ex-art" aria-hidden="true"></div>
+          <div class="ex-effects" aria-hidden="true"></div>
+          <div class="ex-opening-lights" aria-hidden="true"></div>
+          <div class="ex-opening-visitor" aria-hidden="true"><span class="ex-opening-visitor-shape"></span></div>
+          <time class="ex-opening-clock" datetime="22:40">${night.clock || "22:40"}</time>
+          ${door}
+        </div>
+        <div class="ex-opening-words">
+          <span class="ex-opening-speaker">门外的男人</span>
+          <blockquote>老板，又营业了？</blockquote>
+          <em>……又？</em>
+        </div>
+        <p class="ex-hint" aria-live="polite" hidden></p>
+      </div>
+    </div>`;
+    updateHint();
+    if (restoreFocus) root.querySelector('[data-scene-action="open-door"]').focus({preventScroll: true});
+  }
+
+  function placedUmbrella(placement, taped = placement === "ask") {
+    if (!["leave", "ask", "boundary"].includes(placement)) return "";
+    return `<div class="ex-left-umbrella" data-placement="${placement}" aria-hidden="true">
+      ${taped ? '<span class="ex-left-umbrella-tape"></span>' : ""}
+    </div>`;
+  }
+
   function draw(focus) {
+    if (opening()) { drawOpening(); return; }
     const m = ctx.model;
     const root = ctx.root;
     const active = root.contains(document.activeElement) ? document.activeElement.dataset.sceneAction : null;
@@ -491,6 +865,15 @@
     const caption = m.scene === "shelf" && m.shelfChanged ? "刚才背光的瓶子已经靠到柜门。地板干着，几个橘色瓶盖却在滴水。" : room.caption;
     const night = ctx.nightSix;
     const next = night ? nightOneGuide(m, night) : nextAction(m);
+    const shelfLayout = hasShelfLayout(m, night);
+    const shelfStrip = shelfLayout ? shelfControls(m, night) : "";
+    const inV7 = night?.version === 7;
+    const bookOnCounter = inV7 && m.scene === "overview";
+    const back = room.parent ? btn("back",
+      inV7 ? "‹ 返回" : "‹ 返回" + rooms[room.parent].title,
+      `class="ex-back"${inV7 ? ` aria-label="返回${rooms[room.parent].title}"` : ""}`) : "";
+    const book = btn("book", night?.version === 7 ? "线索册" : night ? "记忆册" : "线索册",
+      `class="${bookOnCounter ? "ex-book-prop" : ""}${m.panel === "book" ? " is-selected" : ""}" aria-pressed="${m.panel === "book"}"`);
     const milestones = night ? [
       ["小票已收好", "收好小票", true],
       ["阿澄的伞", "接待阿澄", true],
@@ -502,25 +885,29 @@
       ["收好小票", "核对汽水", m.receipt],
       ["记下工牌", "查看录像", m.solved]
     ];
-    root.innerHTML = `<div class="ex-shell" data-scene="${m.scene}" data-night-six="${Boolean(night)}" data-anomaly="${m.scene === "shelf" && m.shelfChanged}" data-soda="${m.soda}" data-receipt="${m.receipt}" data-frame="${m.frame}">
-      <header class="ex-header"><div><small class="ex-kicker">十一月八日 · 夜班</small><h2 class="ex-title" tabindex="-1">${room.title}</h2></div>
-      <nav class="ex-tools" aria-label="调查记录">${night ? "" : btn("bag", "背包", selected(m.panel === "bag"))}${btn("book", night ? "记忆册" : "线索册", selected(m.panel === "book"))}${ctx.revisit ? btn("continue", "回到值班") : ""}</nav></header>
+    root.innerHTML = `<div class="ex-shell" data-scene="${m.scene}" data-night-six="${Boolean(night)}" data-night-version="${night?.version ?? ""}" data-panel="${m.panel}" data-anomaly="${m.scene === "shelf" && m.shelfChanged}" data-soda="${m.soda}" data-receipt="${m.receipt}" data-frame="${m.frame}">
+      <header class="ex-header"><div class="ex-location">${inV7 ? back : ""}<div><small class="ex-kicker">十一月八日 · 夜班</small><h2 class="ex-title" tabindex="-1">${room.title}</h2></div></div>
+      <nav class="ex-tools" aria-label="调查记录">${night ? "" : btn("bag", "背包", selected(m.panel === "bag"))}${bookOnCounter || (inV7 && m.panel === "book") ? "" : book}${ctx.revisit ? btn("continue", "回到值班") : ""}</nav></header>
       <div class="ex-layout">
         <div class="ex-main">
           <div class="ex-stage"><div class="ex-art" aria-hidden="true"></div><div class="ex-effects" aria-hidden="true"></div><div class="ex-prop" aria-hidden="true"></div>
-            ${night && m.scene === "cctv" && m.panel === "recorder" && night.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
-          <div class="ex-footer">${room.parent ? btn("back", "‹ 返回" + rooms[room.parent].title, 'class="ex-back"') : ""}<span class="ex-caption">${caption}</span></div>
+            ${bookOnCounter ? book : ""}
+            ${shelfLayout ? shelfObjects(m, night) : ""}
+            ${night?.version === 7 && ["overview", "door"].includes(m.scene) ? placedUmbrella(night.umbrellaPlacement, night.umbrellaVerified || night.umbrellaPlacement === "ask") : ""}
+            ${m.scene === "cctv" && m.panel === "recorder" && !inV7 && night?.clues.includes("camera") ? '<div class="ex-camera-frame" aria-hidden="true"><span>CAM 01 · 00:17</span></div>' : ""}${hotspots}</div>
+          ${shelfStrip}
+          <div class="ex-footer">${inV7 ? "" : back}<span class="ex-caption">${caption}</span></div>
           ${detail(m)}
         </div>
         <aside class="ex-rail" aria-label="第一夜任务栏">
-          <div class="ex-note-heading"><span class="ex-rail-kicker">值班手记</span><small>${night?.phase === "shelf" ? `剩余 ${night.time} 格` : "雾港 · 11/08"}</small></div>
+          <div class="ex-note-heading"><span class="ex-rail-kicker">${inV7 ? "夜班便签" : "值班手记"}</span><small${inV7 && night.phase !== "shelf" ? ' class="ex-night-date"' : ""}>${night?.phase === "shelf" ? `剩余 ${night.time} 格` : "雾港 · 11/08"}</small></div>
           <ol class="ex-progress">${milestones.map(([finished, pending, done], index) =>
             `<li class="${done ? "is-done" : index === milestones.findIndex(([, , complete]) => !complete) ? "is-current" : ""}"${!done && index === milestones.findIndex(([, , complete]) => !complete) ? ' aria-current="step"' : ""}><span aria-hidden="true">${done ? "✓" : ""}</span>${done ? finished : pending}</li>`).join("")}</ol>
           <div class="ex-current"><strong>${night ? next.title : ctx.revisit ? "翻翻之前记下的事" : tasks[phase(m)][0]}</strong><p>${night ? next.text : nextInstruction(m)}</p>
             ${btn(next.action, next.label, 'class="ex-next-button"')}
             ${night && !night.pair ? btn("hint", hintLevel === 0 ? "提示" : hintLevel < 3 ? "下一条提示" : "收起提示", 'class="ex-hint-button"') : ""}
           </div>
-          <p class="ex-notice" role="status"${message && !m.panel ? "" : " hidden"}>${m.panel ? "" : message}</p>
+          <p class="ex-notice" role="status"${message && !m.panel && !shelfStrip ? "" : " hidden"}>${m.panel || shelfStrip ? "" : message}</p>
           <p class="ex-hint" aria-live="polite" hidden></p>
         </aside>
       </div></div>`;
@@ -528,6 +915,8 @@
     if (focus) root.querySelector(focus)?.focus({ preventScroll: false });
     else if (active) {
       const replacement = root.querySelector(`[data-scene-action="${active}"]:not([disabled])`)
+        || (shelfStrip && active.startsWith("sort-")
+          ? root.querySelector('.ex-shelf-object:not([disabled]), .ex-shelf-confirm:not([disabled])') : null)
         || root.querySelector(`[data-scene-action="${next.action}"]:not([disabled])`)
         || root.querySelector("#ex-detail-title")
         || root.querySelector(".ex-title");
@@ -544,6 +933,7 @@
       prepareNearby(ctx.model);
       ctx.root.addEventListener("click", handleClick);
       ctx.root.addEventListener("keydown", handleKey);
+      ctx.root.addEventListener("input", handleReplayInput);
       previousGuest = ctx.model.guestDone;
       progress();
       timer = setInterval(tick, 1000);
@@ -553,13 +943,15 @@
     }
     if (!busy) draw();
   }
-  function navigate(next) {
+  function navigate(next, panel = "") {
+    stopReplay();
     const m = ctx.model;
     prepareRooms([next], true);
     const changeScene = () => {
       m.scene = next;
-      m.panel = "";
+      m.panel = panel;
       message = "";
+      evidenceFeedback = null;
       prepareNearby(m);
       if (next === "shelf" && m.guestDone && !m.shelfChanged) {
         m.shelfChanged = true;
@@ -567,7 +959,7 @@
         sound("door");
       }
       save("scene");
-      draw(".ex-title");
+      draw(panel ? "#ex-detail-title" : ".ex-title");
       busy = false;
       animation = 0;
       if (!reduced()) ctx.root.querySelector(".ex-stage").classList.add("ex-enter");
@@ -578,7 +970,8 @@
     ctx.root.querySelector(".ex-stage").classList.add("ex-leave");
     animation = setTimeout(changeScene, 120);
   }
-  function investigate(action, trigger) {
+  function investigate(action, trigger, pointer = false) {
+    stopReplay();
     const m = ctx.model;
     m.panel = action;
     message = "";
@@ -593,6 +986,16 @@
     const y = trigger.style.top || "50%";
     draw("#ex-detail-title");
     if (reduced()) return;
+    if (action === "book" && ctx.nightSix?.version === 7) {
+      if (pointer && trigger.classList.contains("ex-book-prop")) {
+        const pages = ctx.root.querySelector(".ex-evidence-pages") || ctx.root.querySelector('.ex-detail[data-inspection="book"]');
+        pages?.animate?.([
+          { transform: "perspective(850px) rotateY(8deg)", transformOrigin: "left center" },
+          { transform: "perspective(850px) rotateY(0deg)", transformOrigin: "left center" }
+        ], { duration: 150, easing: "ease-out" });
+      }
+      return;
+    }
     const stage = ctx.root.querySelector(".ex-stage");
     stage.style.setProperty("--ex-origin-x", x);
     stage.style.setProperty("--ex-origin-y", y);
@@ -612,7 +1015,9 @@
     closeDetail();
   }
   function closeDetail() {
+    stopReplay();
     const panel = ctx.model.panel;
+    evidenceFeedback = null;
     ctx.model.panel = "";
     message = "";
     save("inspect");
@@ -625,8 +1030,13 @@
     if (!trigger || !ctx.root.contains(trigger) || trigger.disabled || busy) return;
     const action = trigger.dataset.sceneAction;
     const m = ctx.model;
+    if (opening()) {
+      if (action === "open-door") ctx.nightSix.onOpenDoor();
+      return;
+    }
     if (ctx.nightSix) {
       const night = ctx.nightSix;
+      if (night.version === 7 && handleEvidenceAction(action, m, night, event.detail > 0)) return;
       if (action === "hint") { hintLevel = (hintLevel + 1) % 4; draw(); return; }
       if (action === "continue" && ((night.pair && m.scene === "door") || ctx.revisit)) { ctx.onComplete(); return; }
       if (action === "book-focus") {
@@ -639,20 +1049,40 @@
         return;
       }
       if (action === "umbrella") { investigate(action, trigger); night.onClue("umbrella"); return; }
-      if (action === "camera-compare") {
+      if (action === "camera-compare" && night.version !== 7) {
         night.onClue("camera");
         ctx.root.querySelector("#ex-detail-title")?.focus({preventScroll: true});
         return;
       }
       if (action === "label") { investigate(action, trigger); night.onLabel(); return; }
-      if (action.startsWith("sort-") && night.phase === "shelf" && m.panel === "tidy") {
-        const id = action.slice(5);
-        if (m.sortedGoods.includes(id)) return;
-        m.sortedGoods.push(id);
-        finish("tidy-draft", id === "umbrella" ? "你把伞带绕紧，货架前空出了一点地方。" : "饭盒转了半圈。标签上有一行手写字。", "ui");
+      const shelfLayout = hasShelfLayout(m, night);
+      if (action === "tidy" && shelfLayout && night.phase === "shelf") {
+        m.panel = "tidy";
+        save("inspect");
+        draw('.ex-shelf-object:not([disabled]), .ex-shelf-confirm:not([disabled])');
         return;
       }
-      if (action === "commit-tidy" && m.panel === "tidy" && m.sortedGoods.length === 2) {
+      if (action.startsWith("sort-") && night.phase === "shelf" && (m.panel === "tidy" || (shelfLayout && !m.panel))) {
+        const id = action.slice(5);
+        if (!shelfGoods.some(item => item.id === id) || m.sortedGoods.includes(id)) return;
+        if (shelfLayout) m.panel = "tidy";
+        const grabbed = shelfLayout && event.detail > 0 && !reduced() ? trigger.querySelector(".ex-shelf-sprite") : null;
+        const origin = grabbed ? shelfPose(grabbed) : null;
+        m.sortedGoods.push(id);
+        finish("tidy-draft", id === "umbrella" ? "你把伞带绕紧，货架前空出了一点地方。" : "饭盒转了半圈。标签上有一行手写字。", "ui");
+        if (origin) {
+          const sprite = ctx.root.querySelector(`.ex-shelf-object[data-item="${id}"] .ex-shelf-sprite`);
+          if (sprite) {
+            const destination = shelfPose(sprite);
+            sprite.animate?.([
+              { transform: `translate(${origin.x - destination.x}px, ${origin.y - destination.y}px) rotate(${origin.angle})` },
+              { transform: `translate(0, 0) rotate(${destination.angle})` }
+            ], { duration: 160, easing: "ease-out" });
+          }
+        }
+        return;
+      }
+      if (action === "commit-tidy" && night.phase === "shelf" && (m.panel === "tidy" || (shelfLayout && !m.panel)) && m.sortedGoods.length === 2) {
         message = "货架整理好了。";
         night.onTidy();
         sound("success");
@@ -687,7 +1117,7 @@
     if (action === "guest" && !m.guestDone && m.ticket) { ctx.onGuest(); return; }
     if (action === "continue" && m.solved) { ctx.onComplete(); return; }
     if (action === "detail-close" || ((action === "bag" || action === "book") && m.panel === action)) { closeDetail(); return; }
-    if (views.includes(action)) { investigate(action, trigger); return; }
+    if (views.includes(action)) { investigate(action, trigger, event.detail > 0); return; }
     if (m.panel === "arrange" && !m.ticket) {
       if (action.startsWith("item-")) {
         const key = action.slice(5);
@@ -750,5 +1180,5 @@
       ctx.root.querySelector("#ex-detail-title")?.focus();
     }
   }
-  window.SceneManager = Object.freeze({ createState, normalize, render, deactivate, preloadArt, prepareRooms });
+  window.SceneManager = Object.freeze({ createState, normalize, render, deactivate, preloadArt, prepareRooms, placedUmbrella, cameraProof });
 })();

@@ -7,7 +7,7 @@ async (page) => {
     assert(await page.locator("#finale-dialog[open]").count() === 0, "story not dismissed");
   }
   async function enter() {
-    if (await page.getByRole("button", {name:"跳过动画"}).isVisible()) await page.getByRole("button", {name:"跳过动画"}).click();
+    if (await page.locator("#opening-skip").isVisible()) await page.locator("#opening-skip").click();
     await click("#continue-game-button");
     await consumeStory();
   }
@@ -18,17 +18,18 @@ async (page) => {
   await page.setViewportSize({width:1366,height:768});
   await page.goto("http://127.0.0.1:8765/index.html");
   await page.emulateMedia({reducedMotion:"reduce"});
-  if (await page.getByRole("button", {name:"跳过动画"}).isVisible()) await page.getByRole("button", {name:"跳过动画"}).click();
+  if (await page.locator("#opening-skip").isVisible()) await page.locator("#opening-skip").click();
   await click("#new-game-button");
   if (await page.locator("#new-game-dialog[open]").count()) await click("#confirm-new-game");
   await consumeStory();
-  await click("#counter-stage [data-v6-register]");
+  const v7 = (await get()).firstNightExperience.rules === 7;
+  await click(v7 ? '[data-scene-action="open-door"]' : "#counter-stage [data-v6-register]");
   await click('[data-first-scan="umbrella"]');
   await page.reload();
   await enter();
   assert(await page.locator(".pos-display strong").textContent() === "¥10", "scan progress did not restore");
   for (const id of ["coffee","bag"]) await click(`[data-first-scan="${id}"]`);
-  await click("#v6-register-record");
+  await click(v7 ? "[data-v7-tender]" : "#v6-register-record");
   await click('[data-first-change="20"]');
   assert(await page.locator(".v6-till-feedback").isVisible(), "wrong change has no inline feedback");
   await click('[data-first-change="30"]');
@@ -38,11 +39,23 @@ async (page) => {
   await page.reload();
   await enter();
   assert((await get()).cash === paid.cash, "reloading repeated sale");
-  assert((await page.locator("#inspect-first-receipt").textContent()).includes("明日 00:17"), "missing future receipt");
-  await click("#inspect-first-receipt");
+  if (v7) {
+    await click("#inspect-first-receipt");
+    assert((await page.locator(".v7-receipt").textContent()).includes("00:17"), "missing future receipt");
+    await click("[data-v7-take-receipt]");
+  } else {
+    assert((await page.locator("#inspect-first-receipt").textContent()).includes("明日 00:17"), "missing future receipt");
+    await click("#inspect-first-receipt");
+  }
   await page.getByRole("button", {name:"接待阿澄", exact:true}).first().click();
-  await click('[data-v6-umbrella="ask"]');
-  await click('[data-trade-price="normal"]');
+  if (v7) {
+    await click("[data-v7-scan-umbrella]");
+    await click("[data-v7-verify-umbrella]");
+    await click('[data-v7-umbrella-deal="claim"]');
+  } else {
+    await click('[data-v6-umbrella="ask"]');
+    await click('[data-trade-price="normal"]');
+  }
   const trade = await get();
   await page.reload();
   await enter();
@@ -50,6 +63,14 @@ async (page) => {
   await click("#trade-continue");
   await consumeStory();
   assert((await get()).firstNightExperience.phase === "shelf", "shelf not unlocked");
+  if (v7) {
+    const book = page.locator(".ex-stage .ex-book-prop");
+    await book.press("Enter");
+    assert(await page.locator("#ex-detail-title").isVisible(), "counter notebook could not be opened by keyboard");
+    await page.keyboard.press("Escape");
+    assert(await book.evaluate(button => button === document.activeElement), "closing the notebook did not restore focus to the prop");
+    assert(await page.locator('.ex-header [data-scene-action="book"]').count() === 0, "counter notebook had a duplicate header entry");
+  }
   await scene("go-shelf");
   await scene("label");
   await scene("back");
@@ -83,8 +104,25 @@ async (page) => {
   assert(await page.locator(".ex-clue-entry.is-linked").count() === 2, "linked evidence not marked");
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "desktop overflow");
   await scene("continue");
+  if (v7) {
+    assert(await page.locator(".v7-door-clock").isVisible(), "door scene should show its clock");
+    assert(!await page.locator(".topbar").isVisible(), "shop navigation obscures the door scene");
+    assert(await page.locator("[data-scene-door]").count() === 0, "the door choice has a duplicate shortcut");
+    const handle = page.getByRole("button", {name: "开门问她要去哪儿"});
+    assert(await handle.count() === 1 && await handle.evaluate(button => button.closest(".v7-bell-station") !== null),
+      "the open-door choice should be on the glass door");
+    const hit = await handle.boundingBox();
+    await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
+    await page.mouse.down();
+    assert(await handle.getAttribute("data-button-down") === "", "holding the handle did not show pressure");
+    await page.mouse.move(4, 4);
+    await page.mouse.up();
+    assert(await handle.getAttribute("data-button-down") === null, "the handle stayed pressed after releasing outside it");
+    assert((await get()).firstNightExperience.phase === "visitor", "pressing and releasing off the handle opened the door");
+  }
   assert(await page.locator('[data-visitor-choice="verify"]').count() === 0, "verify without camera");
   await click('[data-visitor-choice="wait"]');
+  if (v7) assert(await page.locator(".v7-bell-umbrella .ex-left-umbrella").isVisible(), "waiting did not leave a visible umbrella");
   await click("#continue-after-third-visitor");
   await click("#customer-actions button");
   const beforeGift = await get();
